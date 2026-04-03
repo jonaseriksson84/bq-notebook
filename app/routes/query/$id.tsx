@@ -1,20 +1,32 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { getQueryFn, updateQueryFn } from "../../server/queries";
 import { highlightSqlFn } from "../../server/highlight";
+import {
+  listTagsFn,
+  getTagsForQueryFn,
+  attachTagFn,
+  detachTagFn,
+  createTagFn,
+} from "../../server/tags";
 import { QueryForm } from "../../components/QueryForm";
 import { useState } from "react";
+import type { Tag } from "../../db/tags";
 
 export const Route = createFileRoute("/query/$id")({
   loader: async ({ params }) => {
     const query = await getQueryFn({ data: { id: Number(params.id) } });
-    const highlightedSql = await highlightSqlFn({ data: { code: query.sql } });
-    return { query, highlightedSql };
+    const [highlightedSql, queryTags, allTags] = await Promise.all([
+      highlightSqlFn({ data: { code: query.sql } }),
+      getTagsForQueryFn({ data: { queryId: query.id } }),
+      listTagsFn(),
+    ]);
+    return { query, highlightedSql, queryTags, allTags };
   },
   component: QueryDetailPage,
 });
 
 function QueryDetailPage() {
-  const { query, highlightedSql } = Route.useLoaderData();
+  const { query, highlightedSql, queryTags, allTags } = Route.useLoaderData();
   const router = useRouter();
   const [editing, setEditing] = useState(false);
 
@@ -34,6 +46,14 @@ function QueryDetailPage() {
       {query.description && (
         <p style={{ color: "#444" }}>{query.description}</p>
       )}
+
+      <TagSection
+        queryId={query.id}
+        queryTags={queryTags}
+        allTags={allTags}
+        onChanged={() => router.invalidate()}
+      />
+
       <SqlBlock sql={query.sql} highlightedHtml={highlightedSql} />
 
       <div style={{ marginTop: 24 }}>
@@ -68,6 +88,104 @@ function QueryDetailPage() {
             Edit
           </button>
         )}
+      </div>
+    </div>
+  );
+}
+
+function TagSection({
+  queryId,
+  queryTags,
+  allTags,
+  onChanged,
+}: {
+  queryId: number;
+  queryTags: Tag[];
+  allTags: Tag[];
+  onChanged: () => void;
+}) {
+  const [newTagName, setNewTagName] = useState("");
+  const attachedIds = new Set(queryTags.map((t) => t.id));
+  const availableTags = allTags.filter((t) => !attachedIds.has(t.id));
+
+  const handleCreateAndAttach = async () => {
+    if (!newTagName.trim()) return;
+    const tag = await createTagFn({ data: { name: newTagName.trim() } });
+    await attachTagFn({ data: { queryId, tagId: tag.id } });
+    setNewTagName("");
+    onChanged();
+  };
+
+  return (
+    <div style={{ marginBottom: 16 }}>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
+        {queryTags.map((tag) => (
+          <span
+            key={tag.id}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 4,
+              padding: "2px 10px",
+              background: "#e0e7ff",
+              borderRadius: 12,
+              fontSize: 13,
+            }}
+          >
+            {tag.name}
+            <button
+              onClick={async () => {
+                await detachTagFn({ data: { queryId, tagId: tag.id } });
+                onChanged();
+              }}
+              style={{
+                border: "none",
+                background: "none",
+                cursor: "pointer",
+                padding: 0,
+                fontSize: 14,
+                color: "#666",
+              }}
+            >
+              x
+            </button>
+          </span>
+        ))}
+      </div>
+      <div style={{ display: "flex", gap: 8 }}>
+        {availableTags.length > 0 && (
+          <select
+            onChange={async (e) => {
+              const tagId = Number(e.target.value);
+              if (tagId) {
+                await attachTagFn({ data: { queryId, tagId } });
+                onChanged();
+              }
+            }}
+            defaultValue=""
+            style={{ padding: 4 }}
+          >
+            <option value="" disabled>
+              Add existing tag...
+            </option>
+            {availableTags.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        )}
+        <input
+          type="text"
+          placeholder="New tag..."
+          value={newTagName}
+          onChange={(e) => setNewTagName(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), handleCreateAndAttach())}
+          style={{ padding: 4, width: 120 }}
+        />
+        <button onClick={handleCreateAndAttach} style={{ padding: "4px 8px", cursor: "pointer" }}>
+          +
+        </button>
       </div>
     </div>
   );
