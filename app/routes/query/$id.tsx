@@ -1,6 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { getQueryFn } from "../../server/queries";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { getQueryFn, updateQueryFn } from "../../server/queries";
 import { highlightSqlFn } from "../../server/highlight";
+import { QueryForm } from "../../components/QueryForm";
 import { useState } from "react";
 
 export const Route = createFileRoute("/query/$id")({
@@ -14,6 +15,8 @@ export const Route = createFileRoute("/query/$id")({
 
 function QueryDetailPage() {
   const { query, highlightedSql } = Route.useLoaderData();
+  const router = useRouter();
+  const [editing, setEditing] = useState(false);
 
   return (
     <div style={{ maxWidth: 800, margin: "0 auto", padding: 20 }}>
@@ -32,6 +35,40 @@ function QueryDetailPage() {
         <p style={{ color: "#444" }}>{query.description}</p>
       )}
       <SqlBlock sql={query.sql} highlightedHtml={highlightedSql} />
+
+      <div style={{ marginTop: 24 }}>
+        {editing ? (
+          <>
+            <h2>Edit Query</h2>
+            <QueryForm
+              initialValues={{
+                title: query.title,
+                sql: query.sql,
+                description: query.description,
+              }}
+              submitLabel="Update Query"
+              onSubmit={async (values) => {
+                await updateQueryFn({ data: { id: query.id, ...values } });
+                setEditing(false);
+                router.invalidate();
+              }}
+            />
+            <button
+              onClick={() => setEditing(false)}
+              style={{ marginTop: 8, padding: "8px 24px", cursor: "pointer" }}
+            >
+              Cancel
+            </button>
+          </>
+        ) : (
+          <button
+            onClick={() => setEditing(true)}
+            style={{ padding: "8px 24px", cursor: "pointer" }}
+          >
+            Edit
+          </button>
+        )}
+      </div>
     </div>
   );
 }

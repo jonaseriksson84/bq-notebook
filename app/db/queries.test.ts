@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { openDb } from "./index";
-import { createQuery, getQueryById } from "./queries";
+import { createQuery, getQueryById, updateQuery } from "./queries";
 import { unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -96,5 +96,45 @@ describe("queries CRUD", () => {
 
     expect(q1.id).toBe(1);
     expect(q2.id).toBe(2);
+  });
+
+  it("updates a query's title, sql, and description", () => {
+    ({ db, path: dbPath } = createTestDb());
+
+    const created = createQuery(
+      { title: "Original", sql: "SELECT 1", description: "old desc" },
+      db
+    );
+    const updated = updateQuery(
+      { id: created.id, title: "Updated", sql: "SELECT 2", description: "new desc" },
+      db
+    );
+
+    expect(updated.title).toBe("Updated");
+    expect(updated.sql).toBe("SELECT 2");
+    expect(updated.description).toBe("new desc");
+  });
+
+  it("refreshes updated_at on update", () => {
+    ({ db, path: dbPath } = createTestDb());
+
+    const created = createQuery({ title: "Q", sql: "SELECT 1" }, db);
+    // Force a different timestamp by manually setting created_at in the past
+    db.prepare("UPDATE queries SET created_at = '2020-01-01 00:00:00' WHERE id = ?").run(created.id);
+
+    const updated = updateQuery(
+      { id: created.id, title: "Q2", sql: "SELECT 2" },
+      db
+    );
+
+    expect(updated.updated_at).not.toBe("2020-01-01 00:00:00");
+  });
+
+  it("throws when updating non-existent query", () => {
+    ({ db, path: dbPath } = createTestDb());
+
+    expect(() =>
+      updateQuery({ id: 999, title: "X", sql: "SELECT 1" }, db)
+    ).toThrow("Query 999 not found");
   });
 });

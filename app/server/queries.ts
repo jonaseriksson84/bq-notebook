@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createQuery, getQueryById } from "../db/queries";
+import { createQuery, getQueryById, updateQuery } from "../db/queries";
 
 export const createQueryFn = createServerFn({ method: "POST" })
   .inputValidator(
@@ -7,6 +7,14 @@ export const createQueryFn = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     return createQuery(data);
+  });
+
+export const updateQueryFn = createServerFn({ method: "POST" })
+  .inputValidator(
+    (input: { id: number; title: string; sql: string; description?: string }) => input
+  )
+  .handler(async ({ data }) => {
+    return updateQuery(data);
   });
 
 export const getQueryFn = createServerFn({ method: "GET" })
