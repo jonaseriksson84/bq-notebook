@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createQuery, getQueryById, updateQuery } from "../db/queries";
+import { createQuery, getQueryById, updateQuery, searchQueries } from "../db/queries";
 
 export const createQueryFn = createServerFn({ method: "POST" })
   .inputValidator(
@@ -25,4 +25,10 @@ export const getQueryFn = createServerFn({ method: "GET" })
       throw new Error(`Query ${data.id} not found`);
     }
     return query;
+  });
+
+export const searchQueriesFn = createServerFn({ method: "GET" })
+  .inputValidator((input: { keyword: string }) => input)
+  .handler(async ({ data }) => {
+    return searchQueries(data.keyword);
   });

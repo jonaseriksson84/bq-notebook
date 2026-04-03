@@ -48,6 +48,22 @@ export function updateQuery(
   return result;
 }
 
+export function searchQueries(
+  keyword: string,
+  db: Database.Database = getDb()
+): Query[] {
+  if (!keyword.trim()) {
+    return db.prepare("SELECT * FROM queries ORDER BY updated_at DESC").all() as Query[];
+  }
+  const stmt = db.prepare(`
+    SELECT q.* FROM queries q
+    JOIN queries_fts fts ON q.id = fts.rowid
+    WHERE queries_fts MATCH ?
+    ORDER BY rank
+  `);
+  return stmt.all(keyword) as Query[];
+}
+
 export function getQueryById(
   id: number,
   db: Database.Database = getDb()

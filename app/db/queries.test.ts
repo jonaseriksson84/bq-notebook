@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { openDb } from "./index";
-import { createQuery, getQueryById, updateQuery } from "./queries";
+import { createQuery, getQueryById, updateQuery, searchQueries } from "./queries";
 import { unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -136,5 +136,76 @@ describe("queries CRUD", () => {
     expect(() =>
       updateQuery({ id: 999, title: "X", sql: "SELECT 1" }, db)
     ).toThrow("Query 999 not found");
+  });
+});
+
+describe("search queries", () => {
+  let db: Database.Database;
+  let dbPath: string;
+
+  afterEach(() => {
+    if (db) cleanup(db, dbPath);
+  });
+
+  it("returns all queries when keyword is empty", () => {
+    ({ db, path: dbPath } = createTestDb());
+
+    createQuery({ title: "Q1", sql: "SELECT 1" }, db);
+    createQuery({ title: "Q2", sql: "SELECT 2" }, db);
+
+    const results = searchQueries("", db);
+    expect(results).toHaveLength(2);
+  });
+
+  it("returns matching queries by title", () => {
+    ({ db, path: dbPath } = createTestDb());
+
+    createQuery({ title: "Revenue report", sql: "SELECT 1" }, db);
+    createQuery({ title: "User cohorts", sql: "SELECT 2" }, db);
+
+    const results = searchQueries("revenue", db);
+    expect(results).toHaveLength(1);
+    expect(results[0].title).toBe("Revenue report");
+  });
+
+  it("returns matching queries by SQL content", () => {
+    ({ db, path: dbPath } = createTestDb());
+
+    createQuery({ title: "Q1", sql: "SELECT * FROM users WHERE active = true" }, db);
+    createQuery({ title: "Q2", sql: "SELECT count(*) FROM orders" }, db);
+
+    const results = searchQueries("users", db);
+    expect(results).toHaveLength(1);
+    expect(results[0].title).toBe("Q1");
+  });
+
+  it("returns matching queries by description", () => {
+    ({ db, path: dbPath } = createTestDb());
+
+    createQuery({ title: "Q1", sql: "SELECT 1", description: "Monthly campaign analysis" }, db);
+    createQuery({ title: "Q2", sql: "SELECT 2", description: "Daily active users" }, db);
+
+    const results = searchQueries("campaign", db);
+    expect(results).toHaveLength(1);
+    expect(results[0].title).toBe("Q1");
+  });
+
+  it("returns empty array when no matches", () => {
+    ({ db, path: dbPath } = createTestDb());
+
+    createQuery({ title: "Q1", sql: "SELECT 1" }, db);
+
+    const results = searchQueries("nonexistent", db);
+    expect(results).toHaveLength(0);
+  });
+
+  it("finds queries after update via FTS sync", () => {
+    ({ db, path: dbPath } = createTestDb());
+
+    const q = createQuery({ title: "Old title", sql: "SELECT 1" }, db);
+    updateQuery({ id: q.id, title: "New searchable title", sql: "SELECT 1" }, db);
+
+    const results = searchQueries("searchable", db);
+    expect(results).toHaveLength(1);
   });
 });
