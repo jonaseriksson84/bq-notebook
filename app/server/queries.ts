@@ -28,7 +28,7 @@ export const getQueryFn = createServerFn({ method: "GET" })
   });
 
 export const searchQueriesFn = createServerFn({ method: "GET" })
-  .inputValidator((input: { keyword: string }) => input)
+  .inputValidator((input: { keyword: string; tagId?: number }) => input)
   .handler(async ({ data }) => {
-    return searchQueries(data.keyword);
+    return searchQueries({ keyword: data.keyword, tagId: data.tagId });
   });

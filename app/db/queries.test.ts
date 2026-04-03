@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { openDb } from "./index";
 import { createQuery, getQueryById, updateQuery, searchQueries } from "./queries";
+import { createTag, attachTag } from "./tags";
 import { unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -207,5 +208,31 @@ describe("search queries", () => {
 
     const results = searchQueries("searchable", db);
     expect(results).toHaveLength(1);
+  });
+
+  it("filters by tag", () => {
+    ({ db, path: dbPath } = createTestDb());
+
+    const q1 = createQuery({ title: "Tagged", sql: "SELECT 1" }, db);
+    createQuery({ title: "Untagged", sql: "SELECT 2" }, db);
+    const tag = createTag("important", db);
+    attachTag(q1.id, tag.id, db);
+
+    const results = searchQueries({ tagId: tag.id }, db);
+    expect(results).toHaveLength(1);
+    expect(results[0].title).toBe("Tagged");
+  });
+
+  it("combines keyword and tag filter", () => {
+    ({ db, path: dbPath } = createTestDb());
+
+    const q1 = createQuery({ title: "Revenue tagged", sql: "SELECT 1" }, db);
+    const q2 = createQuery({ title: "Revenue untagged", sql: "SELECT 2" }, db);
+    const tag = createTag("finance", db);
+    attachTag(q1.id, tag.id, db);
+
+    const results = searchQueries({ keyword: "revenue", tagId: tag.id }, db);
+    expect(results).toHaveLength(1);
+    expect(results[0].title).toBe("Revenue tagged");
   });
 });

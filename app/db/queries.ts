@@ -48,20 +48,42 @@ export function updateQuery(
   return result;
 }
 
+export interface SearchFilters {
+  keyword?: string;
+  tagId?: number;
+}
+
 export function searchQueries(
-  keyword: string,
+  filters: SearchFilters | string,
   db: Database.Database = getDb()
 ): Query[] {
-  if (!keyword.trim()) {
-    return db.prepare("SELECT * FROM queries ORDER BY updated_at DESC").all() as Query[];
+  // Support simple string for backward compat
+  const { keyword = "", tagId } =
+    typeof filters === "string" ? { keyword: filters } : filters;
+
+  const conditions: string[] = [];
+  const params: (string | number)[] = [];
+  let baseQuery: string;
+
+  if (keyword.trim()) {
+    baseQuery = `SELECT DISTINCT q.* FROM queries q
+      JOIN queries_fts fts ON q.id = fts.rowid`;
+    conditions.push("queries_fts MATCH ?");
+    params.push(keyword);
+  } else {
+    baseQuery = "SELECT DISTINCT q.* FROM queries q";
   }
-  const stmt = db.prepare(`
-    SELECT q.* FROM queries q
-    JOIN queries_fts fts ON q.id = fts.rowid
-    WHERE queries_fts MATCH ?
-    ORDER BY rank
-  `);
-  return stmt.all(keyword) as Query[];
+
+  if (tagId !== undefined) {
+    baseQuery += " JOIN query_tags qt ON q.id = qt.query_id";
+    conditions.push("qt.tag_id = ?");
+    params.push(tagId);
+  }
+
+  const where = conditions.length > 0 ? " WHERE " + conditions.join(" AND ") : "";
+  const orderBy = keyword.trim() ? " ORDER BY rank" : " ORDER BY q.updated_at DESC";
+
+  return db.prepare(baseQuery + where + orderBy).all(...params) as Query[];
 }
 
 export function getQueryById(

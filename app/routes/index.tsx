@@ -1,26 +1,36 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { createQueryFn, searchQueriesFn } from "../server/queries";
+import { listTagsFn } from "../server/tags";
 import { QueryForm } from "../components/QueryForm";
 import type { Query } from "../db/queries";
+import type { Tag } from "../db/tags";
 
 export const Route = createFileRoute("/")({
   loader: async () => {
-    return searchQueriesFn({ data: { keyword: "" } });
+    const [queries, tags] = await Promise.all([
+      searchQueriesFn({ data: { keyword: "" } }),
+      listTagsFn(),
+    ]);
+    return { queries, tags };
   },
   component: Home,
 });
 
 function Home() {
-  const initialQueries = Route.useLoaderData();
+  const { queries: initialQueries, tags } = Route.useLoaderData();
   const navigate = useNavigate();
   const [keyword, setKeyword] = useState("");
+  const [selectedTagId, setSelectedTagId] = useState<number | undefined>();
   const [results, setResults] = useState<Query[]>(initialQueries);
   const [showCreate, setShowCreate] = useState(false);
 
-  const handleSearch = async (searchKeyword: string) => {
-    setKeyword(searchKeyword);
-    const found = await searchQueriesFn({ data: { keyword: searchKeyword } });
+  const handleSearch = async (kw: string, tagId?: number) => {
+    setKeyword(kw);
+    setSelectedTagId(tagId);
+    const found = await searchQueriesFn({
+      data: { keyword: kw, tagId },
+    });
     setResults(found);
   };
 
@@ -49,14 +59,14 @@ function Home() {
         </div>
       )}
 
-      <div style={{ marginBottom: 16 }}>
+      <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
         <input
           type="text"
           placeholder="Search queries..."
           value={keyword}
-          onChange={(e) => handleSearch(e.target.value)}
+          onChange={(e) => handleSearch(e.target.value, selectedTagId)}
           style={{
-            width: "100%",
+            flex: 1,
             padding: 12,
             fontSize: 16,
             boxSizing: "border-box",
@@ -64,11 +74,30 @@ function Home() {
             border: "1px solid #ccc",
           }}
         />
+        {tags.length > 0 && (
+          <select
+            value={selectedTagId ?? ""}
+            onChange={(e) => {
+              const val = e.target.value ? Number(e.target.value) : undefined;
+              handleSearch(keyword, val);
+            }}
+            style={{ padding: 8, borderRadius: 8, border: "1px solid #ccc" }}
+          >
+            <option value="">All tags</option>
+            {tags.map((t: Tag) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
 
       {results.length === 0 ? (
         <p style={{ color: "#888", textAlign: "center", padding: 40 }}>
-          {keyword ? "No queries found." : "No queries yet. Create your first query!"}
+          {keyword || selectedTagId !== undefined
+            ? "No queries found."
+            : "No queries yet. Create your first query!"}
         </p>
       ) : (
         <ul style={{ listStyle: "none", padding: 0 }}>
