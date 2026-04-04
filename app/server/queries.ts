@@ -37,7 +37,7 @@ export const updateQueryStatusFn = createServerFn({ method: "POST" })
   });
 
 export const searchQueriesFn = createServerFn({ method: "GET" })
-  .inputValidator((input: { keyword: string; tagId?: number; status?: QueryStatus }) => input)
+  .inputValidator((input: { keyword: string; tagId?: number; status?: QueryStatus; tableId?: number }) => input)
   .handler(async ({ data }) => {
-    return searchQueries({ keyword: data.keyword, tagId: data.tagId, status: data.status });
+    return searchQueries({ keyword: data.keyword, tagId: data.tagId, status: data.status, tableId: data.tableId });
   });

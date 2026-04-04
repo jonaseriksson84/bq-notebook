@@ -2,36 +2,41 @@ import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { createQueryFn, searchQueriesFn } from "../server/queries";
 import { listTagsFn } from "../server/tags";
+import { listAllTablesFn } from "../server/tables";
+import type { TableRecord } from "../db/tables";
 import { QueryForm } from "../components/QueryForm";
 import type { Query, QueryStatus } from "../db/queries";
 import type { Tag } from "../db/tags";
 
 export const Route = createFileRoute("/")({
   loader: async () => {
-    const [queries, tags] = await Promise.all([
+    const [queries, tags, tables] = await Promise.all([
       searchQueriesFn({ data: { keyword: "" } }),
       listTagsFn(),
+      listAllTablesFn(),
     ]);
-    return { queries, tags };
+    return { queries, tags, tables };
   },
   component: Home,
 });
 
 function Home() {
-  const { queries: initialQueries, tags } = Route.useLoaderData();
+  const { queries: initialQueries, tags, tables } = Route.useLoaderData();
   const navigate = useNavigate();
   const [keyword, setKeyword] = useState("");
   const [selectedTagId, setSelectedTagId] = useState<number | undefined>();
   const [selectedStatus, setSelectedStatus] = useState<QueryStatus | undefined>();
+  const [selectedTableId, setSelectedTableId] = useState<number | undefined>();
   const [results, setResults] = useState<Query[]>(initialQueries);
   const [showCreate, setShowCreate] = useState(false);
 
-  const handleSearch = async (kw: string, tagId?: number, status?: QueryStatus) => {
+  const handleSearch = async (kw: string, tagId?: number, status?: QueryStatus, tableId?: number) => {
     setKeyword(kw);
     setSelectedTagId(tagId);
     setSelectedStatus(status);
+    setSelectedTableId(tableId);
     const found = await searchQueriesFn({
-      data: { keyword: kw, tagId, status },
+      data: { keyword: kw, tagId, status, tableId },
     });
     setResults(found);
   };
@@ -66,7 +71,7 @@ function Home() {
           type="text"
           placeholder="Search queries..."
           value={keyword}
-          onChange={(e) => handleSearch(e.target.value, selectedTagId, selectedStatus)}
+          onChange={(e) => handleSearch(e.target.value, selectedTagId, selectedStatus, selectedTableId)}
           style={{
             flex: 1,
             padding: 12,
@@ -81,7 +86,7 @@ function Home() {
             value={selectedTagId ?? ""}
             onChange={(e) => {
               const val = e.target.value ? Number(e.target.value) : undefined;
-              handleSearch(keyword, val, selectedStatus);
+              handleSearch(keyword, val, selectedStatus, selectedTableId);
             }}
             style={{ padding: 8, borderRadius: 8, border: "1px solid #ccc" }}
           >
@@ -97,7 +102,7 @@ function Home() {
           value={selectedStatus ?? ""}
           onChange={(e) => {
             const val = (e.target.value || undefined) as QueryStatus | undefined;
-            handleSearch(keyword, selectedTagId, val);
+            handleSearch(keyword, selectedTagId, val, selectedTableId);
           }}
           style={{ padding: 8, borderRadius: 8, border: "1px solid #ccc" }}
         >
@@ -106,11 +111,28 @@ function Home() {
           <option value="working">working</option>
           <option value="deprecated">deprecated</option>
         </select>
+        {tables.length > 0 && (
+          <select
+            value={selectedTableId ?? ""}
+            onChange={(e) => {
+              const val = e.target.value ? Number(e.target.value) : undefined;
+              handleSearch(keyword, selectedTagId, selectedStatus, val);
+            }}
+            style={{ padding: 8, borderRadius: 8, border: "1px solid #ccc" }}
+          >
+            <option value="">All tables</option>
+            {tables.map((t: TableRecord) => (
+              <option key={t.id} value={t.id}>
+                {t.dataset}.{t.table_name}
+              </option>
+            ))}
+          </select>
+        )}
       </div>
 
       {results.length === 0 ? (
         <p style={{ color: "#888", textAlign: "center", padding: 40 }}>
-          {keyword || selectedTagId !== undefined || selectedStatus !== undefined
+          {keyword || selectedTagId !== undefined || selectedStatus !== undefined || selectedTableId !== undefined
             ? "No queries found."
             : "No queries yet. Create your first query!"}
         </p>

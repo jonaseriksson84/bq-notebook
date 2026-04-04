@@ -8,6 +8,8 @@ import {
   detachTagFn,
   createTagFn,
 } from "../../server/tags";
+import { getTablesForQueryFn } from "../../server/tables";
+import type { TableRecord } from "../../db/tables";
 import { QueryForm } from "../../components/QueryForm";
 import { useState } from "react";
 import type { Tag } from "../../db/tags";
@@ -15,18 +17,19 @@ import type { Tag } from "../../db/tags";
 export const Route = createFileRoute("/query/$id")({
   loader: async ({ params }) => {
     const query = await getQueryFn({ data: { id: Number(params.id) } });
-    const [highlightedSql, queryTags, allTags] = await Promise.all([
+    const [highlightedSql, queryTags, allTags, queryTables] = await Promise.all([
       highlightSqlFn({ data: { code: query.sql } }),
       getTagsForQueryFn({ data: { queryId: query.id } }),
       listTagsFn(),
+      getTablesForQueryFn({ data: { queryId: query.id } }),
     ]);
-    return { query, highlightedSql, queryTags, allTags };
+    return { query, highlightedSql, queryTags, allTags, queryTables };
   },
   component: QueryDetailPage,
 });
 
 function QueryDetailPage() {
-  const { query, highlightedSql, queryTags, allTags } = Route.useLoaderData();
+  const { query, highlightedSql, queryTags, allTags, queryTables } = Route.useLoaderData();
   const router = useRouter();
   const [editing, setEditing] = useState(false);
 
@@ -67,6 +70,10 @@ function QueryDetailPage() {
         allTags={allTags}
         onChanged={() => router.invalidate()}
       />
+
+      {queryTables.length > 0 && (
+        <TablesSection tables={queryTables} />
+      )}
 
       <SqlBlock sql={query.sql} highlightedHtml={highlightedSql} />
 
@@ -239,6 +246,31 @@ function SqlBlock({
         dangerouslySetInnerHTML={{ __html: highlightedHtml }}
         style={{ borderRadius: 8, overflow: "auto", fontSize: 14 }}
       />
+    </div>
+  );
+}
+
+function TablesSection({ tables }: { tables: TableRecord[] }) {
+  return (
+    <div style={{ marginBottom: 16 }}>
+      <strong>Tables referenced:</strong>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
+        {tables.map((t) => (
+          <span
+            key={t.id}
+            style={{
+              display: "inline-block",
+              padding: "2px 10px",
+              background: "#f0fdf4",
+              border: "1px solid #bbf7d0",
+              borderRadius: 12,
+              fontSize: 13,
+            }}
+          >
+            {t.dataset}.{t.table_name}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import type Database from "better-sqlite3";
 import { getDb } from "./index";
+import { syncTablesForQuery } from "./tables";
 
 export interface Query {
   id: number;
@@ -24,7 +25,9 @@ export function createQuery(
   const stmt = db.prepare(
     `INSERT INTO queries (title, sql, description) VALUES (?, ?, ?) RETURNING *`
   );
-  return stmt.get(input.title, input.sql, input.description ?? "") as Query;
+  const query = stmt.get(input.title, input.sql, input.description ?? "") as Query;
+  syncTablesForQuery(query.id, query.sql, db);
+  return query;
 }
 
 export interface UpdateQueryInput {
@@ -45,6 +48,7 @@ export function updateQuery(
   if (!result) {
     throw new Error(`Query ${input.id} not found`);
   }
+  syncTablesForQuery(result.id, result.sql, db);
   return result;
 }
 
@@ -69,6 +73,7 @@ export interface SearchFilters {
   keyword?: string;
   tagId?: number;
   status?: QueryStatus;
+  tableId?: number;
 }
 
 export function searchQueries(
@@ -76,7 +81,7 @@ export function searchQueries(
   db: Database.Database = getDb()
 ): Query[] {
   // Support simple string for backward compat
-  const { keyword = "", tagId, status } =
+  const { keyword = "", tagId, status, tableId } =
     typeof filters === "string" ? { keyword: filters } : filters;
 
   const conditions: string[] = [];
@@ -96,6 +101,12 @@ export function searchQueries(
     baseQuery += " JOIN query_tags qt ON q.id = qt.query_id";
     conditions.push("qt.tag_id = ?");
     params.push(tagId);
+  }
+
+  if (tableId !== undefined) {
+    baseQuery += " JOIN query_tables qtbl ON q.id = qtbl.query_id";
+    conditions.push("qtbl.table_id = ?");
+    params.push(tableId);
   }
 
   if (status !== undefined) {
