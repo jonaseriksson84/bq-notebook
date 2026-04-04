@@ -52,10 +52,15 @@ function QueryDetailPage() {
         <select
           value={query.status}
           onChange={async (e) => {
-            await updateQueryStatusFn({
-              data: { id: query.id, status: e.target.value as "draft" | "working" | "deprecated" },
-            });
-            router.invalidate();
+            try {
+              await updateQueryStatusFn({
+                data: { id: query.id, status: e.target.value as "draft" | "working" | "deprecated" },
+              });
+              router.invalidate();
+            } catch (err) {
+              console.error(err);
+              alert("Failed to update status. Please try again.");
+            }
           }}
           className="h-8 rounded-md border border-input bg-background px-2 text-sm"
         >
@@ -102,9 +107,14 @@ function QueryDetailPage() {
                 }}
                 submitLabel="Update Query"
                 onSubmit={async (values) => {
-                  await updateQueryFn({ data: { id: query.id, ...values } });
-                  setEditing(false);
-                  router.invalidate();
+                  try {
+                    await updateQueryFn({ data: { id: query.id, ...values } });
+                    setEditing(false);
+                    router.invalidate();
+                  } catch (err) {
+                    console.error(err);
+                    alert("Failed to update query. Please try again.");
+                  }
                 }}
               />
               <Button variant="outline" className="mt-2" onClick={() => setEditing(false)}>
@@ -139,10 +149,15 @@ function TagSection({
 
   const handleCreateAndAttach = async () => {
     if (!newTagName.trim()) return;
-    const tag = await createTagFn({ data: { name: newTagName.trim() } });
-    await attachTagFn({ data: { queryId, tagId: tag.id } });
-    setNewTagName("");
-    onChanged();
+    try {
+      const tag = await createTagFn({ data: { name: newTagName.trim() } });
+      await attachTagFn({ data: { queryId, tagId: tag.id } });
+      setNewTagName("");
+      onChanged();
+    } catch (err) {
+      console.error(err);
+      alert("Failed to create tag. Please try again.");
+    }
   };
 
   return (
@@ -153,8 +168,13 @@ function TagSection({
             {tag.name}
             <button
               onClick={async () => {
-                await detachTagFn({ data: { queryId, tagId: tag.id } });
-                onChanged();
+                try {
+                  await detachTagFn({ data: { queryId, tagId: tag.id } });
+                  onChanged();
+                } catch (err) {
+                  console.error(err);
+                  alert("Failed to remove tag. Please try again.");
+                }
               }}
               className="ml-1 hover:text-foreground transition-colors"
             >
@@ -169,8 +189,13 @@ function TagSection({
             onChange={async (e) => {
               const tagId = Number(e.target.value);
               if (tagId) {
-                await attachTagFn({ data: { queryId, tagId } });
-                onChanged();
+                try {
+                  await attachTagFn({ data: { queryId, tagId } });
+                  onChanged();
+                } catch (err) {
+                  console.error(err);
+                  alert("Failed to attach tag. Please try again.");
+                }
               }
             }}
             defaultValue=""
@@ -238,10 +263,16 @@ function NotesPanel({
   const handleAppend = async () => {
     if (!body.trim() || submitting) return;
     setSubmitting(true);
-    await appendNoteFn({ data: { queryId, body: body.trim() } });
-    setBody("");
-    setSubmitting(false);
-    onChanged();
+    try {
+      await appendNoteFn({ data: { queryId, body: body.trim() } });
+      setBody("");
+      onChanged();
+    } catch (err) {
+      console.error(err);
+      alert("Failed to add note. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -257,8 +288,13 @@ function NotesPanel({
               <span className="whitespace-pre-wrap flex-1">{note.body}</span>
               <button
                 onClick={async () => {
-                  await deleteNoteFn({ data: { id: note.id } });
-                  onChanged();
+                  try {
+                    await deleteNoteFn({ data: { id: note.id } });
+                    onChanged();
+                  } catch (err) {
+                    console.error(err);
+                    alert("Failed to delete note. Please try again.");
+                  }
                 }}
                 className="ml-2 text-muted-foreground hover:text-foreground shrink-0"
               >

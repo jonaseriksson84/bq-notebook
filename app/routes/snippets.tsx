@@ -42,9 +42,14 @@ function SnippetsPage() {
       {showForm && (
         <SnippetForm
           onSubmit={async (values) => {
-            await createSnippetFn({ data: values });
-            setShowForm(false);
-            router.invalidate();
+            try {
+              await createSnippetFn({ data: values });
+              setShowForm(false);
+              router.invalidate();
+            } catch (err) {
+              console.error(err);
+              alert("Failed to create snippet. Please try again.");
+            }
           }}
           onCancel={() => setShowForm(false)}
           submitLabel="Create Snippet"
@@ -157,8 +162,13 @@ function SnippetCard({
       <SnippetForm
         initialValues={{ title: snippet.title, sql_fragment: snippet.sql_fragment, description: snippet.description }}
         onSubmit={async (values) => {
-          await updateSnippetFn({ data: { id: snippet.id, ...values } });
-          onUpdated();
+          try {
+            await updateSnippetFn({ data: { id: snippet.id, ...values } });
+            onUpdated();
+          } catch (err) {
+            console.error(err);
+            alert("Failed to update snippet. Please try again.");
+          }
         }}
         onCancel={onCancelEdit}
         submitLabel="Update Snippet"
@@ -177,8 +187,13 @@ function SnippetCard({
               variant="destructive"
               size="sm"
               onClick={async () => {
-                await deleteSnippetFn({ data: { id: snippet.id } });
-                onDeleted();
+                try {
+                  await deleteSnippetFn({ data: { id: snippet.id } });
+                  onDeleted();
+                } catch (err) {
+                  console.error(err);
+                  alert("Failed to delete snippet. Please try again.");
+                }
               }}
             >
               Delete
