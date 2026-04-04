@@ -6,7 +6,7 @@ import {
   getTagsForQueryFn,
   attachTagFn,
   detachTagFn,
-  createTagFn,
+  createAndAttachTagFn,
 } from "../../server/tags";
 import { getTablesForQueryFn } from "../../server/tables";
 import { listNotesForQueryFn, appendNoteFn, deleteNoteFn } from "../../server/notes";
@@ -151,8 +151,7 @@ function TagSection({
   const handleCreateAndAttach = async () => {
     if (!newTagName.trim()) return;
     try {
-      const tag = await createTagFn({ data: { name: newTagName.trim() } });
-      await attachTagFn({ data: { queryId, tagId: tag.id } });
+      await createAndAttachTagFn({ data: { queryId, name: newTagName.trim() } });
       setNewTagName("");
       onChanged();
     } catch (err) {

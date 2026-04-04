@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createTag, listTags, attachTag, detachTag, getTagsForQuery } from "../db/tags";
+import { createTag, listTags, attachTag, detachTag, getTagsForQuery, createAndAttachTag } from "../db/tags";
 import { requireString, requireId } from "./validate";
 
 export const createTagFn = createServerFn({ method: "POST" })
@@ -8,6 +8,15 @@ export const createTagFn = createServerFn({ method: "POST" })
   }))
   .handler(async ({ data }) => {
     return createTag(data.name);
+  });
+
+export const createAndAttachTagFn = createServerFn({ method: "POST" })
+  .inputValidator((input: { queryId: number; name: string }) => ({
+    queryId: requireId(input.queryId, "queryId"),
+    name: requireString(input.name, "Name", 100),
+  }))
+  .handler(async ({ data }) => {
+    return createAndAttachTag(data.queryId, data.name);
   });
 
 export const listTagsFn = createServerFn({ method: "GET" })
