@@ -243,7 +243,7 @@ function SqlBlock({ sql, highlightedHtml }: { sql: string; highlightedHtml: stri
       </Button>
       <div
         dangerouslySetInnerHTML={{ __html: highlightedHtml }}
-        className="p-4 rounded-lg overflow-auto text-sm bg-[#1e1e2e]"
+        className="p-4 rounded-lg overflow-auto text-sm bg-code-bg"
       />
     </div>
   );
@@ -383,7 +383,7 @@ function ResolvedSqlBlock({ sql, copyEnabled }: { sql: string; copyEnabled: bool
       >
         {copied ? "Copied!" : "Copy"}
       </Button>
-      <pre className="bg-[#1e1e2e] text-[#cdd6f4] p-4 rounded-lg overflow-auto text-sm whitespace-pre-wrap break-words">
+      <pre className="bg-code-bg text-code-fg p-4 rounded-lg overflow-auto text-sm whitespace-pre-wrap break-words">
         {sql}
       </pre>
     </div>
