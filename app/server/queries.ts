@@ -51,12 +51,13 @@ export const updateQueryStatusFn = createServerFn({ method: "POST" })
   });
 
 export const searchQueriesFn = createServerFn({ method: "GET" })
-  .inputValidator((input: { keyword: string; tagId?: number; status?: string; tableId?: number }) => ({
+  .inputValidator((input: { keyword: string; tagId?: number; status?: string; tableId?: number; page?: number }) => ({
     keyword: typeof input.keyword === "string" ? input.keyword : "",
     tagId: optionalId(input.tagId, "tagId"),
     status: optionalStatus(input.status),
     tableId: optionalId(input.tableId, "tableId"),
+    page: typeof input.page === "number" && input.page >= 0 ? Math.floor(input.page) : 0,
   }))
   .handler(async ({ data }) => {
-    return searchQueries({ keyword: data.keyword, tagId: data.tagId, status: data.status, tableId: data.tableId });
+    return searchQueries(data);
   });

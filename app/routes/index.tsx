@@ -5,7 +5,7 @@ import { listTagsFn } from "../server/tags";
 import { listAllTablesFn } from "../server/tables";
 import type { TableRecord } from "../db/tables";
 import { QueryForm } from "../components/QueryForm";
-import { QUERY_STATUSES } from "../db/queries";
+import { QUERY_STATUSES, PAGE_SIZE } from "../db/queries";
 import type { Query, QueryStatus } from "../db/queries";
 import type { Tag } from "../db/tags";
 import { Button } from "../components/ui/button";
@@ -33,14 +33,16 @@ function Home() {
   const [selectedStatus, setSelectedStatus] = useState<QueryStatus | undefined>();
   const [selectedTableId, setSelectedTableId] = useState<number | undefined>();
   const [results, setResults] = useState<Query[]>(initialQueries);
+  const [page, setPage] = useState(0);
   const [showCreate, setShowCreate] = useState(false);
   const searchTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const executeSearch = useCallback(async (kw: string, tagId?: number, status?: QueryStatus, tableId?: number) => {
+  const executeSearch = useCallback(async (kw: string, tagId?: number, status?: QueryStatus, tableId?: number, pg = 0) => {
     const found = await searchQueriesFn({
-      data: { keyword: kw, tagId, status, tableId },
+      data: { keyword: kw, tagId, status, tableId, page: pg },
     });
     setResults(found);
+    setPage(pg);
   }, []);
 
   const handleSearch = (kw: string, tagId?: number, status?: QueryStatus, tableId?: number) => {
@@ -50,7 +52,7 @@ function Home() {
     setSelectedTableId(tableId);
     clearTimeout(searchTimerRef.current);
     searchTimerRef.current = setTimeout(() => {
-      executeSearch(kw, tagId, status, tableId);
+      executeSearch(kw, tagId, status, tableId, 0);
     }, 250);
   };
 
@@ -183,6 +185,30 @@ function Home() {
               )}
             </Link>
           ))}
+        </div>
+      )}
+
+      {(page > 0 || results.length === PAGE_SIZE) && (
+        <div className="flex justify-center gap-4 mt-6">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={page === 0}
+            onClick={() => executeSearch(keyword, selectedTagId, selectedStatus, selectedTableId, page - 1)}
+          >
+            Previous
+          </Button>
+          <span className="text-sm text-muted-foreground self-center">
+            Page {page + 1}
+          </span>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={results.length < PAGE_SIZE}
+            onClick={() => executeSearch(keyword, selectedTagId, selectedStatus, selectedTableId, page + 1)}
+          >
+            Next
+          </Button>
         </div>
       )}
     </div>
