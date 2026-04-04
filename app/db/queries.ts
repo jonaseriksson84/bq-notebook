@@ -70,11 +70,14 @@ export function updateQueryStatus(
   return result;
 }
 
+export const PAGE_SIZE = 50;
+
 export interface SearchFilters {
   keyword?: string;
   tagId?: number;
   status?: QueryStatus;
   tableId?: number;
+  page?: number;
 }
 
 export function searchQueries(
@@ -82,7 +85,7 @@ export function searchQueries(
   db: Database.Database = getDb()
 ): Query[] {
   // Support simple string for backward compat
-  const { keyword = "", tagId, status, tableId } =
+  const { keyword = "", tagId, status, tableId, page = 0 } =
     typeof filters === "string" ? { keyword: filters } : filters;
 
   const conditions: string[] = [];
@@ -117,8 +120,10 @@ export function searchQueries(
 
   const where = conditions.length > 0 ? " WHERE " + conditions.join(" AND ") : "";
   const orderBy = keyword.trim() ? " ORDER BY rank" : " ORDER BY q.updated_at DESC";
+  const limit = ` LIMIT ? OFFSET ?`;
+  params.push(PAGE_SIZE, page * PAGE_SIZE);
 
-  return db.prepare(baseQuery + where + orderBy).all(...params) as Query[];
+  return db.prepare(baseQuery + where + orderBy + limit).all(...params) as Query[];
 }
 
 export function getQueryById(
