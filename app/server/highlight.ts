@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { codeToHtml } from "shiki";
+import { sanitizeHtml } from "./sanitize";
 
 export const highlightSqlFn = createServerFn({ method: "GET" })
   .inputValidator((input: { code: string }) => input)
@@ -8,5 +9,5 @@ export const highlightSqlFn = createServerFn({ method: "GET" })
       lang: "sql",
       theme: "catppuccin-mocha",
     });
-    return html;
+    return sanitizeHtml(html);
   });
