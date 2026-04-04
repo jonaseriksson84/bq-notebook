@@ -10,11 +10,17 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SnippetsRouteImport } from './routes/snippets'
 import { Route as QueryIdRouteImport } from './routes/query/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SnippetsRoute = SnippetsRouteImport.update({
+  id: '/snippets',
+  path: '/snippets',
   getParentRoute: () => rootRouteImport,
 } as any)
 const QueryIdRoute = QueryIdRouteImport.update({
@@ -25,27 +31,31 @@ const QueryIdRoute = QueryIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/snippets': typeof SnippetsRoute
   '/query/$id': typeof QueryIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/snippets': typeof SnippetsRoute
   '/query/$id': typeof QueryIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/snippets': typeof SnippetsRoute
   '/query/$id': typeof QueryIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/query/$id'
+  fullPaths: '/' | '/snippets' | '/query/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/query/$id'
-  id: '__root__' | '/' | '/query/$id'
+  to: '/' | '/snippets' | '/query/$id'
+  id: '__root__' | '/' | '/snippets' | '/query/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  SnippetsRoute: typeof SnippetsRoute
   QueryIdRoute: typeof QueryIdRoute
 }
 
@@ -56,6 +66,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/snippets': {
+      id: '/snippets'
+      path: '/snippets'
+      fullPath: '/snippets'
+      preLoaderRoute: typeof SnippetsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/query/$id': {
@@ -70,6 +87,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  SnippetsRoute: SnippetsRoute,
   QueryIdRoute: QueryIdRoute,
 }
 export const routeTree = rootRouteImport
