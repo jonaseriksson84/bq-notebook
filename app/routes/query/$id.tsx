@@ -13,6 +13,7 @@ import type { TableRecord } from "../../db/tables";
 import { QueryForm } from "../../components/QueryForm";
 import { useState } from "react";
 import type { Tag } from "../../db/tags";
+import { extractPlaceholders, fillTemplate } from "../../db/templateEngine";
 
 export const Route = createFileRoute("/query/$id")({
   loader: async ({ params }) => {
@@ -76,6 +77,8 @@ function QueryDetailPage() {
       )}
 
       <SqlBlock sql={query.sql} highlightedHtml={highlightedSql} />
+
+      <TemplateFillSection sql={query.sql} />
 
       <div style={{ marginTop: 24 }}>
         {editing ? (
@@ -246,6 +249,83 @@ function SqlBlock({
         dangerouslySetInnerHTML={{ __html: highlightedHtml }}
         style={{ borderRadius: 8, overflow: "auto", fontSize: 14 }}
       />
+    </div>
+  );
+}
+
+function TemplateFillSection({ sql }: { sql: string }) {
+  const placeholders = extractPlaceholders(sql);
+  const [values, setValues] = useState<Record<string, string>>({});
+
+  if (placeholders.length === 0) return null;
+
+  const resolvedSql = fillTemplate(sql, values);
+  const allFilled = placeholders.every((p) => values[p]?.trim());
+
+  return (
+    <div style={{ marginTop: 24, padding: 16, background: "#f8f9fa", borderRadius: 8, border: "1px solid #e0e0e0" }}>
+      <h3 style={{ marginTop: 0 }}>Template Parameters</h3>
+      <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: "8px 12px", alignItems: "center", marginBottom: 16 }}>
+        {placeholders.map((name) => (
+          <label key={name} style={{ display: "contents" }}>
+            <code style={{ fontSize: 13 }}>{`{{ ${name} }}`}</code>
+            <input
+              type="text"
+              value={values[name] || ""}
+              onChange={(e) => setValues((prev) => ({ ...prev, [name]: e.target.value }))}
+              placeholder={name}
+              style={{ padding: "4px 8px", border: "1px solid #ccc", borderRadius: 4 }}
+            />
+          </label>
+        ))}
+      </div>
+      <h4 style={{ marginBottom: 8 }}>Resolved SQL</h4>
+      <ResolvedSqlBlock sql={resolvedSql} copyEnabled={allFilled} />
+    </div>
+  );
+}
+
+function ResolvedSqlBlock({ sql, copyEnabled }: { sql: string; copyEnabled: boolean }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = async () => {
+    await navigator.clipboard.writeText(sql);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  return (
+    <div style={{ position: "relative" }}>
+      <button
+        onClick={handleCopy}
+        disabled={!copyEnabled}
+        style={{
+          position: "absolute",
+          top: 8,
+          right: 8,
+          padding: "4px 12px",
+          cursor: copyEnabled ? "pointer" : "default",
+          opacity: copyEnabled ? 1 : 0.5,
+          zIndex: 1,
+        }}
+      >
+        {copied ? "Copied!" : "Copy"}
+      </button>
+      <pre
+        style={{
+          background: "#1e1e2e",
+          color: "#cdd6f4",
+          padding: 16,
+          borderRadius: 8,
+          overflow: "auto",
+          fontSize: 14,
+          margin: 0,
+          whiteSpace: "pre-wrap",
+          wordBreak: "break-word",
+        }}
+      >
+        {sql}
+      </pre>
     </div>
   );
 }
