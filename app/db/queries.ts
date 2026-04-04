@@ -52,7 +52,8 @@ export function updateQuery(
   return result;
 }
 
-export type QueryStatus = "draft" | "working" | "deprecated";
+export const QUERY_STATUSES = ["draft", "working", "deprecated"] as const;
+export type QueryStatus = (typeof QUERY_STATUSES)[number];
 
 export function updateQueryStatus(
   id: number,

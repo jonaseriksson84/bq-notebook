@@ -15,6 +15,7 @@ import type { TableRecord } from "../../db/tables";
 import { QueryForm } from "../../components/QueryForm";
 import { useState } from "react";
 import type { Tag } from "../../db/tags";
+import { QUERY_STATUSES } from "../../db/queries";
 import { extractPlaceholders, fillTemplate } from "../../db/templateEngine";
 import { Button } from "../../components/ui/button";
 import { Input } from "../../components/ui/input";
@@ -54,7 +55,7 @@ function QueryDetailPage() {
           onChange={async (e) => {
             try {
               await updateQueryStatusFn({
-                data: { id: query.id, status: e.target.value as "draft" | "working" | "deprecated" },
+                data: { id: query.id, status: e.target.value },
               });
               router.invalidate();
             } catch (err) {
@@ -64,9 +65,9 @@ function QueryDetailPage() {
           }}
           className="h-8 rounded-md border border-input bg-background px-2 text-sm"
         >
-          <option value="draft">draft</option>
-          <option value="working">working</option>
-          <option value="deprecated">deprecated</option>
+          {QUERY_STATUSES.map((s) => (
+            <option key={s} value={s}>{s}</option>
+          ))}
         </select>
         <span>&middot;</span>
         <span>Created {query.created_at}</span>
