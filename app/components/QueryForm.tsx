@@ -20,17 +20,22 @@ export function QueryForm({ initialValues, onSubmit, submitLabel }: QueryFormPro
   const [sql, setSql] = useState(initialValues?.sql ?? "");
   const [description, setDescription] = useState(initialValues?.description ?? "");
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !sql.trim()) return;
     setSubmitting(true);
+    setError("");
     try {
       await onSubmit({
         title: title.trim(),
         sql: sql.trim(),
         description: description.trim(),
       });
+    } catch (err) {
+      console.error(err);
+      setError("Failed to save. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -67,6 +72,9 @@ export function QueryForm({ initialValues, onSubmit, submitLabel }: QueryFormPro
           rows={3}
         />
       </div>
+      {error && (
+        <p className="text-sm text-destructive">{error}</p>
+      )}
       <Button type="submit" disabled={submitting}>
         {submitting ? "Saving..." : submitLabel}
       </Button>
