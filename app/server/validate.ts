@@ -1,6 +1,5 @@
+import { QUERY_STATUSES } from "../db/queries";
 import type { QueryStatus } from "../db/queries";
-
-const VALID_STATUSES: readonly string[] = ["draft", "working", "deprecated"];
 
 export function requireString(value: unknown, field: string, maxLength: number): string {
   if (typeof value !== "string" || !value.trim()) {
@@ -36,8 +35,8 @@ export function optionalId(value: unknown, field: string): number | undefined {
 }
 
 export function requireStatus(value: unknown): QueryStatus {
-  if (typeof value !== "string" || !VALID_STATUSES.includes(value)) {
-    throw new Error(`Invalid status. Must be one of: ${VALID_STATUSES.join(", ")}`);
+  if (typeof value !== "string" || !(QUERY_STATUSES as readonly string[]).includes(value)) {
+    throw new Error(`Invalid status. Must be one of: ${QUERY_STATUSES.join(", ")}`);
   }
   return value as QueryStatus;
 }

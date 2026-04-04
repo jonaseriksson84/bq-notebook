@@ -5,6 +5,7 @@ import { listTagsFn } from "../server/tags";
 import { listAllTablesFn } from "../server/tables";
 import type { TableRecord } from "../db/tables";
 import { QueryForm } from "../components/QueryForm";
+import { QUERY_STATUSES } from "../db/queries";
 import type { Query, QueryStatus } from "../db/queries";
 import type { Tag } from "../db/tags";
 import { Button } from "../components/ui/button";
@@ -117,9 +118,9 @@ function Home() {
             className="h-10 rounded-md border border-input bg-background px-3 text-sm"
           >
             <option value="">All statuses</option>
-            <option value="draft">draft</option>
-            <option value="working">working</option>
-            <option value="deprecated">deprecated</option>
+            {QUERY_STATUSES.map((s) => (
+              <option key={s} value={s}>{s}</option>
+            ))}
           </select>
           {tables.length > 0 && (
             <select
