@@ -16,6 +16,11 @@ import { QueryForm } from "../../components/QueryForm";
 import { useState } from "react";
 import type { Tag } from "../../db/tags";
 import { extractPlaceholders, fillTemplate } from "../../db/templateEngine";
+import { Button } from "../../components/ui/button";
+import { Input } from "../../components/ui/input";
+import { Badge } from "../../components/ui/badge";
+import { Card, CardContent } from "../../components/ui/card";
+import { Textarea } from "../../components/ui/textarea";
 
 export const Route = createFileRoute("/query/$id")({
   loader: async ({ params }) => {
@@ -38,13 +43,12 @@ function QueryDetailPage() {
   const [editing, setEditing] = useState(false);
 
   return (
-    <div style={{ maxWidth: 800, margin: "0 auto", padding: 20 }}>
-      <a href="/" style={{ textDecoration: "none" }}>
+    <div className="max-w-3xl mx-auto px-4 py-6">
+      <a href="/" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
         &larr; Back to search
       </a>
-      <h1>{query.title}</h1>
-      <div style={{ display: "flex", gap: 8, marginBottom: 16, color: "#666", alignItems: "center" }}>
-        <span>Status:</span>
+      <h1 className="text-2xl font-bold mt-4 mb-2">{query.title}</h1>
+      <div className="flex items-center gap-3 mb-4 text-sm text-muted-foreground">
         <select
           value={query.status}
           onChange={async (e) => {
@@ -53,19 +57,19 @@ function QueryDetailPage() {
             });
             router.invalidate();
           }}
-          style={{ padding: 4, borderRadius: 4, border: "1px solid #ccc" }}
+          className="h-8 rounded-md border border-input bg-background px-2 text-sm"
         >
           <option value="draft">draft</option>
           <option value="working">working</option>
           <option value="deprecated">deprecated</option>
         </select>
         <span>&middot;</span>
-        <span>Created: {query.created_at}</span>
+        <span>Created {query.created_at}</span>
         <span>&middot;</span>
-        <span>Updated: {query.updated_at}</span>
+        <span>Updated {query.updated_at}</span>
       </div>
       {query.description && (
-        <p style={{ color: "#444" }}>{query.description}</p>
+        <p className="text-muted-foreground mb-4">{query.description}</p>
       )}
 
       <TagSection
@@ -85,37 +89,33 @@ function QueryDetailPage() {
 
       <NotesPanel queryId={query.id} notes={notes} onChanged={() => router.invalidate()} />
 
-      <div style={{ marginTop: 24 }}>
+      <div className="mt-6">
         {editing ? (
-          <>
-            <h2>Edit Query</h2>
-            <QueryForm
-              initialValues={{
-                title: query.title,
-                sql: query.sql,
-                description: query.description,
-              }}
-              submitLabel="Update Query"
-              onSubmit={async (values) => {
-                await updateQueryFn({ data: { id: query.id, ...values } });
-                setEditing(false);
-                router.invalidate();
-              }}
-            />
-            <button
-              onClick={() => setEditing(false)}
-              style={{ marginTop: 8, padding: "8px 24px", cursor: "pointer" }}
-            >
-              Cancel
-            </button>
-          </>
+          <Card>
+            <CardContent className="pt-6">
+              <h2 className="text-lg font-semibold mb-4">Edit Query</h2>
+              <QueryForm
+                initialValues={{
+                  title: query.title,
+                  sql: query.sql,
+                  description: query.description,
+                }}
+                submitLabel="Update Query"
+                onSubmit={async (values) => {
+                  await updateQueryFn({ data: { id: query.id, ...values } });
+                  setEditing(false);
+                  router.invalidate();
+                }}
+              />
+              <Button variant="outline" className="mt-2" onClick={() => setEditing(false)}>
+                Cancel
+              </Button>
+            </CardContent>
+          </Card>
         ) : (
-          <button
-            onClick={() => setEditing(true)}
-            style={{ padding: "8px 24px", cursor: "pointer" }}
-          >
+          <Button variant="outline" onClick={() => setEditing(true)}>
             Edit
-          </button>
+          </Button>
         )}
       </div>
     </div>
@@ -146,42 +146,24 @@ function TagSection({
   };
 
   return (
-    <div style={{ marginBottom: 16 }}>
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 8 }}>
+    <div className="mb-4">
+      <div className="flex gap-1.5 flex-wrap mb-2">
         {queryTags.map((tag) => (
-          <span
-            key={tag.id}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 4,
-              padding: "2px 10px",
-              background: "#e0e7ff",
-              borderRadius: 12,
-              fontSize: 13,
-            }}
-          >
+          <Badge key={tag.id} variant="tag" className="gap-1 pr-1.5">
             {tag.name}
             <button
               onClick={async () => {
                 await detachTagFn({ data: { queryId, tagId: tag.id } });
                 onChanged();
               }}
-              style={{
-                border: "none",
-                background: "none",
-                cursor: "pointer",
-                padding: 0,
-                fontSize: 14,
-                color: "#666",
-              }}
+              className="ml-1 hover:text-foreground transition-colors"
             >
-              x
+              &times;
             </button>
-          </span>
+          </Badge>
         ))}
       </div>
-      <div style={{ display: "flex", gap: 8 }}>
+      <div className="flex gap-2">
         {availableTags.length > 0 && (
           <select
             onChange={async (e) => {
@@ -192,41 +174,29 @@ function TagSection({
               }
             }}
             defaultValue=""
-            style={{ padding: 4 }}
+            className="h-9 rounded-md border border-input bg-background px-2 text-sm"
           >
-            <option value="" disabled>
-              Add existing tag...
-            </option>
+            <option value="" disabled>Add existing tag...</option>
             {availableTags.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
+              <option key={t.id} value={t.id}>{t.name}</option>
             ))}
           </select>
         )}
-        <input
+        <Input
           type="text"
           placeholder="New tag..."
           value={newTagName}
           onChange={(e) => setNewTagName(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), handleCreateAndAttach())}
-          style={{ padding: 4, width: 120 }}
+          className="w-32 h-9"
         />
-        <button onClick={handleCreateAndAttach} style={{ padding: "4px 8px", cursor: "pointer" }}>
-          +
-        </button>
+        <Button variant="outline" size="sm" onClick={handleCreateAndAttach}>+</Button>
       </div>
     </div>
   );
 }
 
-function SqlBlock({
-  sql,
-  highlightedHtml,
-}: {
-  sql: string;
-  highlightedHtml: string;
-}) {
+function SqlBlock({ sql, highlightedHtml }: { sql: string; highlightedHtml: string }) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -236,23 +206,18 @@ function SqlBlock({
   };
 
   return (
-    <div style={{ position: "relative" }}>
-      <button
+    <div className="relative">
+      <Button
+        variant="secondary"
+        size="sm"
+        className="absolute top-2 right-2 z-10"
         onClick={handleCopy}
-        style={{
-          position: "absolute",
-          top: 8,
-          right: 8,
-          padding: "4px 12px",
-          cursor: "pointer",
-          zIndex: 1,
-        }}
       >
         {copied ? "Copied!" : "Copy"}
-      </button>
+      </Button>
       <div
         dangerouslySetInnerHTML={{ __html: highlightedHtml }}
-        style={{ borderRadius: 8, overflow: "auto", fontSize: 14 }}
+        className="rounded-lg overflow-auto text-sm"
       />
     </div>
   );
@@ -280,66 +245,45 @@ function NotesPanel({
   };
 
   return (
-    <div style={{ marginTop: 24 }}>
-      <h3>Notes</h3>
+    <div className="mt-6">
+      <h3 className="text-lg font-semibold mb-3">Notes</h3>
       {notes.length === 0 && (
-        <p style={{ color: "#888", fontStyle: "italic" }}>No notes yet.</p>
+        <p className="text-sm text-muted-foreground italic">No notes yet.</p>
       )}
-      {notes.map((note) => (
-        <div
-          key={note.id}
-          style={{
-            padding: "8px 12px",
-            marginBottom: 8,
-            background: "#fefce8",
-            border: "1px solid #fde68a",
-            borderRadius: 6,
-            fontSize: 14,
-          }}
-        >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-            <span style={{ whiteSpace: "pre-wrap", flex: 1 }}>{note.body}</span>
-            <button
-              onClick={async () => {
-                await deleteNoteFn({ data: { id: note.id } });
-                onChanged();
-              }}
-              style={{
-                border: "none",
-                background: "none",
-                cursor: "pointer",
-                color: "#999",
-                fontSize: 16,
-                padding: "0 4px",
-                marginLeft: 8,
-                flexShrink: 0,
-              }}
-            >
-              x
-            </button>
+      <div className="space-y-2">
+        {notes.map((note) => (
+          <div key={note.id} className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm">
+            <div className="flex justify-between items-start">
+              <span className="whitespace-pre-wrap flex-1">{note.body}</span>
+              <button
+                onClick={async () => {
+                  await deleteNoteFn({ data: { id: note.id } });
+                  onChanged();
+                }}
+                className="ml-2 text-muted-foreground hover:text-foreground shrink-0"
+              >
+                &times;
+              </button>
+            </div>
+            <div className="text-xs text-muted-foreground mt-1">{note.created_at}</div>
           </div>
-          <div style={{ color: "#888", fontSize: 12, marginTop: 4 }}>{note.created_at}</div>
-        </div>
-      ))}
-      <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-        <textarea
+        ))}
+      </div>
+      <div className="flex gap-2 mt-3">
+        <Textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
           placeholder="Add a note..."
           rows={2}
-          style={{ flex: 1, padding: 8, border: "1px solid #ccc", borderRadius: 4, resize: "vertical" }}
+          className="flex-1"
         />
-        <button
+        <Button
           onClick={handleAppend}
           disabled={!body.trim() || submitting}
-          style={{
-            padding: "8px 16px",
-            cursor: body.trim() && !submitting ? "pointer" : "default",
-            alignSelf: "flex-end",
-          }}
+          className="self-end"
         >
           {submitting ? "Adding..." : "Add Note"}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -355,25 +299,27 @@ function TemplateFillSection({ sql }: { sql: string }) {
   const allFilled = placeholders.every((p) => values[p]?.trim());
 
   return (
-    <div style={{ marginTop: 24, padding: 16, background: "#f8f9fa", borderRadius: 8, border: "1px solid #e0e0e0" }}>
-      <h3 style={{ marginTop: 0 }}>Template Parameters</h3>
-      <div style={{ display: "grid", gridTemplateColumns: "auto 1fr", gap: "8px 12px", alignItems: "center", marginBottom: 16 }}>
-        {placeholders.map((name) => (
-          <label key={name} style={{ display: "contents" }}>
-            <code style={{ fontSize: 13 }}>{`{{ ${name} }}`}</code>
-            <input
-              type="text"
-              value={values[name] || ""}
-              onChange={(e) => setValues((prev) => ({ ...prev, [name]: e.target.value }))}
-              placeholder={name}
-              style={{ padding: "4px 8px", border: "1px solid #ccc", borderRadius: 4 }}
-            />
-          </label>
-        ))}
-      </div>
-      <h4 style={{ marginBottom: 8 }}>Resolved SQL</h4>
-      <ResolvedSqlBlock sql={resolvedSql} copyEnabled={allFilled} />
-    </div>
+    <Card className="mt-6">
+      <CardContent className="pt-6">
+        <h3 className="text-lg font-semibold mb-4">Template Parameters</h3>
+        <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 items-center mb-4">
+          {placeholders.map((name) => (
+            <label key={name} className="contents">
+              <code className="text-xs bg-muted px-1.5 py-0.5 rounded">{`{{ ${name} }}`}</code>
+              <Input
+                type="text"
+                value={values[name] || ""}
+                onChange={(e) => setValues((prev) => ({ ...prev, [name]: e.target.value }))}
+                placeholder={name}
+                className="h-9"
+              />
+            </label>
+          ))}
+        </div>
+        <h4 className="text-sm font-medium mb-2">Resolved SQL</h4>
+        <ResolvedSqlBlock sql={resolvedSql} copyEnabled={allFilled} />
+      </CardContent>
+    </Card>
   );
 }
 
@@ -387,35 +333,17 @@ function ResolvedSqlBlock({ sql, copyEnabled }: { sql: string; copyEnabled: bool
   };
 
   return (
-    <div style={{ position: "relative" }}>
-      <button
+    <div className="relative">
+      <Button
+        variant="secondary"
+        size="sm"
+        className="absolute top-2 right-2 z-10"
         onClick={handleCopy}
         disabled={!copyEnabled}
-        style={{
-          position: "absolute",
-          top: 8,
-          right: 8,
-          padding: "4px 12px",
-          cursor: copyEnabled ? "pointer" : "default",
-          opacity: copyEnabled ? 1 : 0.5,
-          zIndex: 1,
-        }}
       >
         {copied ? "Copied!" : "Copy"}
-      </button>
-      <pre
-        style={{
-          background: "#1e1e2e",
-          color: "#cdd6f4",
-          padding: 16,
-          borderRadius: 8,
-          overflow: "auto",
-          fontSize: 14,
-          margin: 0,
-          whiteSpace: "pre-wrap",
-          wordBreak: "break-word",
-        }}
-      >
+      </Button>
+      <pre className="bg-[#1e1e2e] text-[#cdd6f4] p-4 rounded-lg overflow-auto text-sm whitespace-pre-wrap break-words">
         {sql}
       </pre>
     </div>
@@ -424,23 +352,13 @@ function ResolvedSqlBlock({ sql, copyEnabled }: { sql: string; copyEnabled: bool
 
 function TablesSection({ tables }: { tables: TableRecord[] }) {
   return (
-    <div style={{ marginBottom: 16 }}>
-      <strong>Tables referenced:</strong>
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 6 }}>
+    <div className="mb-4">
+      <span className="text-sm font-medium">Tables referenced:</span>
+      <div className="flex gap-1.5 flex-wrap mt-1.5">
         {tables.map((t) => (
-          <span
-            key={t.id}
-            style={{
-              display: "inline-block",
-              padding: "2px 10px",
-              background: "#f0fdf4",
-              border: "1px solid #bbf7d0",
-              borderRadius: 12,
-              fontSize: 13,
-            }}
-          >
+          <Badge key={t.id} variant="table">
             {t.dataset}.{t.table_name}
-          </span>
+          </Badge>
         ))}
       </div>
     </div>

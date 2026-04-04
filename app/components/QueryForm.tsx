@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Textarea } from "./ui/textarea";
 
 export interface QueryFormValues {
   title: string;
@@ -34,57 +37,39 @@ export function QueryForm({ initialValues, onSubmit, submitLabel }: QueryFormPro
   };
 
   return (
-    <form onSubmit={handleSubmit}>
-      <div style={{ marginBottom: 12 }}>
-        <label htmlFor="title" style={{ display: "block", marginBottom: 4 }}>
-          Title
-        </label>
-        <input
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="space-y-2">
+        <label htmlFor="title" className="text-sm font-medium">Title</label>
+        <Input
           id="title"
-          type="text"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           required
-          style={{ width: "100%", padding: 8, boxSizing: "border-box" }}
         />
       </div>
-      <div style={{ marginBottom: 12 }}>
-        <label htmlFor="sql" style={{ display: "block", marginBottom: 4 }}>
-          SQL
-        </label>
-        <textarea
+      <div className="space-y-2">
+        <label htmlFor="sql" className="text-sm font-medium">SQL</label>
+        <Textarea
           id="sql"
           value={sql}
           onChange={(e) => setSql(e.target.value)}
           required
           rows={10}
-          style={{
-            width: "100%",
-            padding: 8,
-            fontFamily: "monospace",
-            boxSizing: "border-box",
-          }}
+          className="font-mono"
         />
       </div>
-      <div style={{ marginBottom: 12 }}>
-        <label htmlFor="description" style={{ display: "block", marginBottom: 4 }}>
-          Description
-        </label>
-        <textarea
+      <div className="space-y-2">
+        <label htmlFor="description" className="text-sm font-medium">Description</label>
+        <Textarea
           id="description"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={3}
-          style={{ width: "100%", padding: 8, boxSizing: "border-box" }}
         />
       </div>
-      <button
-        type="submit"
-        disabled={submitting}
-        style={{ padding: "8px 24px", cursor: "pointer" }}
-      >
+      <Button type="submit" disabled={submitting}>
         {submitting ? "Saving..." : submitLabel}
-      </button>
+      </Button>
     </form>
   );
 }

@@ -7,6 +7,10 @@ import type { TableRecord } from "../db/tables";
 import { QueryForm } from "../components/QueryForm";
 import type { Query, QueryStatus } from "../db/queries";
 import type { Tag } from "../db/tags";
+import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
+import { Badge } from "../components/ui/badge";
+import { Card, CardContent } from "../components/ui/card";
 
 export const Route = createFileRoute("/")({
   loader: async () => {
@@ -42,135 +46,127 @@ function Home() {
   };
 
   return (
-    <div style={{ maxWidth: 800, margin: "0 auto", padding: 20 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <h1>BQ Notebook</h1>
-        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-          <a href="/snippets" style={{ padding: "8px 16px", textDecoration: "none" }}>Snippets</a>
-          <button
+    <div className="max-w-3xl mx-auto px-4 py-6">
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-bold">BQ Notebook</h1>
+        <div className="flex gap-2 items-center">
+          <a href="/snippets" className="text-sm text-muted-foreground hover:text-foreground transition-colors px-3 py-2">
+            Snippets
+          </a>
+          <Button
+            variant={showCreate ? "outline" : "default"}
             onClick={() => setShowCreate(!showCreate)}
-          style={{ padding: "8px 24px", cursor: "pointer" }}
-        >
+          >
             {showCreate ? "Cancel" : "New Query"}
-          </button>
+          </Button>
         </div>
       </div>
 
       {showCreate && (
-        <div style={{ marginBottom: 24, padding: 16, border: "1px solid #ddd", borderRadius: 8 }}>
-          <h2>Save a Query</h2>
-          <QueryForm
-            submitLabel="Save Query"
-            onSubmit={async (values) => {
-              const query = await createQueryFn({ data: values });
-              navigate({ to: "/query/$id", params: { id: String(query.id) } });
-            }}
-          />
-        </div>
+        <Card className="mb-6">
+          <CardContent className="pt-6">
+            <h2 className="text-lg font-semibold mb-4">Save a Query</h2>
+            <QueryForm
+              submitLabel="Save Query"
+              onSubmit={async (values) => {
+                const query = await createQueryFn({ data: values });
+                navigate({ to: "/query/$id", params: { id: String(query.id) } });
+              }}
+            />
+          </CardContent>
+        </Card>
       )}
 
-      <div style={{ display: "flex", gap: 8, marginBottom: 16 }}>
-        <input
+      <div className="flex flex-col sm:flex-row gap-2 mb-6">
+        <Input
           type="text"
           placeholder="Search queries..."
           value={keyword}
           onChange={(e) => handleSearch(e.target.value, selectedTagId, selectedStatus, selectedTableId)}
-          style={{
-            flex: 1,
-            padding: 12,
-            fontSize: 16,
-            boxSizing: "border-box",
-            borderRadius: 8,
-            border: "1px solid #ccc",
-          }}
+          className="flex-1"
         />
-        {tags.length > 0 && (
+        <div className="flex gap-2">
+          {tags.length > 0 && (
+            <select
+              value={selectedTagId ?? ""}
+              onChange={(e) => {
+                const val = e.target.value ? Number(e.target.value) : undefined;
+                handleSearch(keyword, val, selectedStatus, selectedTableId);
+              }}
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+            >
+              <option value="">All tags</option>
+              {tags.map((t: Tag) => (
+                <option key={t.id} value={t.id}>{t.name}</option>
+              ))}
+            </select>
+          )}
           <select
-            value={selectedTagId ?? ""}
+            value={selectedStatus ?? ""}
             onChange={(e) => {
-              const val = e.target.value ? Number(e.target.value) : undefined;
-              handleSearch(keyword, val, selectedStatus, selectedTableId);
+              const val = (e.target.value || undefined) as QueryStatus | undefined;
+              handleSearch(keyword, selectedTagId, val, selectedTableId);
             }}
-            style={{ padding: 8, borderRadius: 8, border: "1px solid #ccc" }}
+            className="h-10 rounded-md border border-input bg-background px-3 text-sm"
           >
-            <option value="">All tags</option>
-            {tags.map((t: Tag) => (
-              <option key={t.id} value={t.id}>
-                {t.name}
-              </option>
-            ))}
+            <option value="">All statuses</option>
+            <option value="draft">draft</option>
+            <option value="working">working</option>
+            <option value="deprecated">deprecated</option>
           </select>
-        )}
-        <select
-          value={selectedStatus ?? ""}
-          onChange={(e) => {
-            const val = (e.target.value || undefined) as QueryStatus | undefined;
-            handleSearch(keyword, selectedTagId, val, selectedTableId);
-          }}
-          style={{ padding: 8, borderRadius: 8, border: "1px solid #ccc" }}
-        >
-          <option value="">All statuses</option>
-          <option value="draft">draft</option>
-          <option value="working">working</option>
-          <option value="deprecated">deprecated</option>
-        </select>
-        {tables.length > 0 && (
-          <select
-            value={selectedTableId ?? ""}
-            onChange={(e) => {
-              const val = e.target.value ? Number(e.target.value) : undefined;
-              handleSearch(keyword, selectedTagId, selectedStatus, val);
-            }}
-            style={{ padding: 8, borderRadius: 8, border: "1px solid #ccc" }}
-          >
-            <option value="">All tables</option>
-            {tables.map((t: TableRecord) => (
-              <option key={t.id} value={t.id}>
-                {t.dataset}.{t.table_name}
-              </option>
-            ))}
-          </select>
-        )}
+          {tables.length > 0 && (
+            <select
+              value={selectedTableId ?? ""}
+              onChange={(e) => {
+                const val = e.target.value ? Number(e.target.value) : undefined;
+                handleSearch(keyword, selectedTagId, selectedStatus, val);
+              }}
+              className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+            >
+              <option value="">All tables</option>
+              {tables.map((t: TableRecord) => (
+                <option key={t.id} value={t.id}>{t.dataset}.{t.table_name}</option>
+              ))}
+            </select>
+          )}
+        </div>
       </div>
 
       {results.length === 0 ? (
-        <p style={{ color: "#888", textAlign: "center", padding: 40 }}>
+        <p className="text-muted-foreground text-center py-10">
           {keyword || selectedTagId !== undefined || selectedStatus !== undefined || selectedTableId !== undefined
             ? "No queries found."
             : "No queries yet. Create your first query!"}
         </p>
       ) : (
-        <ul style={{ listStyle: "none", padding: 0 }}>
+        <div className="space-y-1">
           {results.map((q) => (
-            <li
+            <Link
               key={q.id}
-              style={{
-                padding: 12,
-                borderBottom: "1px solid #eee",
-                opacity: q.status === "deprecated" ? 0.5 : 1,
-              }}
+              to="/query/$id"
+              params={{ id: String(q.id) }}
+              className={`block rounded-lg px-4 py-3 hover:bg-accent transition-colors ${q.status === "deprecated" ? "opacity-50" : ""}`}
+              style={{ textDecoration: "none", color: "inherit" }}
             >
-              <Link
-                to="/query/$id"
-                params={{ id: String(q.id) }}
-                style={{
-                  textDecoration: q.status === "deprecated" ? "line-through" : "none",
-                  color: "inherit",
-                }}
-              >
-                <div style={{ fontWeight: "bold", marginBottom: 4 }}>{q.title}</div>
-                <div style={{ fontSize: 13, color: "#666" }}>
-                  {q.status} &middot; {q.updated_at}
+              <div className="flex items-center gap-2 mb-1">
+                <span className={`font-medium ${q.status === "deprecated" ? "line-through" : ""}`}>
+                  {q.title}
+                </span>
+                <Badge variant={q.status as "draft" | "working" | "deprecated"}>
+                  {q.status}
+                </Badge>
+              </div>
+              <div className="text-xs text-muted-foreground">
+                Updated {q.updated_at}
+              </div>
+              {q.description && (
+                <div className="text-sm text-muted-foreground mt-1 truncate">
+                  {q.description}
                 </div>
-                {q.description && (
-                  <div style={{ fontSize: 13, color: "#888", marginTop: 4 }}>
-                    {q.description}
-                  </div>
-                )}
-              </Link>
-            </li>
+              )}
+            </Link>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   );

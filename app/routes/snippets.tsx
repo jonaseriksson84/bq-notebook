@@ -3,6 +3,10 @@ import { listSnippetsFn, createSnippetFn, updateSnippetFn, deleteSnippetFn } fro
 import { highlightSqlFn } from "../server/highlight";
 import { useState } from "react";
 import type { Snippet } from "../db/snippets";
+import { Button } from "../components/ui/button";
+import { Input } from "../components/ui/input";
+import { Textarea } from "../components/ui/textarea";
+import { Card, CardContent } from "../components/ui/card";
 
 export const Route = createFileRoute("/snippets")({
   loader: async () => {
@@ -22,20 +26,18 @@ function SnippetsPage() {
   const [editingId, setEditingId] = useState<number | null>(null);
 
   return (
-    <div style={{ maxWidth: 800, margin: "0 auto", padding: 20 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-        <h1 style={{ margin: 0 }}>Snippets</h1>
-        <a href="/" style={{ textDecoration: "none" }}>&larr; Back to search</a>
+    <div className="max-w-3xl mx-auto px-4 py-6">
+      <div className="flex justify-between items-center mb-6">
+        <h1 className="text-2xl font-bold">Snippets</h1>
+        <div className="flex gap-2 items-center">
+          <a href="/" className="text-sm text-muted-foreground hover:text-foreground transition-colors">
+            &larr; Back to search
+          </a>
+          {!showForm && editingId === null && (
+            <Button onClick={() => setShowForm(true)}>New Snippet</Button>
+          )}
+        </div>
       </div>
-
-      {!showForm && editingId === null && (
-        <button
-          onClick={() => setShowForm(true)}
-          style={{ padding: "8px 16px", cursor: "pointer", marginBottom: 16 }}
-        >
-          New Snippet
-        </button>
-      )}
 
       {showForm && (
         <SnippetForm
@@ -50,21 +52,23 @@ function SnippetsPage() {
       )}
 
       {snippets.length === 0 && !showForm && (
-        <p style={{ color: "#888", fontStyle: "italic" }}>No snippets yet.</p>
+        <p className="text-muted-foreground italic text-center py-10">No snippets yet.</p>
       )}
 
-      {snippets.map((snippet, i) => (
-        <SnippetCard
-          key={snippet.id}
-          snippet={snippet}
-          highlightedHtml={highlighted[i]}
-          isEditing={editingId === snippet.id}
-          onEdit={() => setEditingId(snippet.id)}
-          onCancelEdit={() => setEditingId(null)}
-          onUpdated={() => { setEditingId(null); router.invalidate(); }}
-          onDeleted={() => router.invalidate()}
-        />
-      ))}
+      <div className="space-y-4">
+        {snippets.map((snippet, i) => (
+          <SnippetCard
+            key={snippet.id}
+            snippet={snippet}
+            highlightedHtml={highlighted[i]}
+            isEditing={editingId === snippet.id}
+            onEdit={() => setEditingId(snippet.id)}
+            onCancelEdit={() => setEditingId(null)}
+            onUpdated={() => { setEditingId(null); router.invalidate(); }}
+            onDeleted={() => router.invalidate()}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -93,47 +97,33 @@ function SnippetForm({
   };
 
   return (
-    <div style={{ marginBottom: 24, padding: 16, border: "1px solid #e0e0e0", borderRadius: 8, background: "#f8f9fa" }}>
-      <div style={{ marginBottom: 8 }}>
-        <label style={{ display: "block", fontWeight: "bold", marginBottom: 4 }}>Title</label>
-        <input
-          type="text"
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          style={{ width: "100%", padding: 8, border: "1px solid #ccc", borderRadius: 4, boxSizing: "border-box" }}
-        />
-      </div>
-      <div style={{ marginBottom: 8 }}>
-        <label style={{ display: "block", fontWeight: "bold", marginBottom: 4 }}>SQL Fragment</label>
-        <textarea
-          value={sqlFragment}
-          onChange={(e) => setSqlFragment(e.target.value)}
-          rows={4}
-          style={{ width: "100%", padding: 8, border: "1px solid #ccc", borderRadius: 4, fontFamily: "monospace", boxSizing: "border-box" }}
-        />
-      </div>
-      <div style={{ marginBottom: 12 }}>
-        <label style={{ display: "block", fontWeight: "bold", marginBottom: 4 }}>Description</label>
-        <textarea
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          rows={2}
-          style={{ width: "100%", padding: 8, border: "1px solid #ccc", borderRadius: 4, boxSizing: "border-box" }}
-        />
-      </div>
-      <div style={{ display: "flex", gap: 8 }}>
-        <button
-          onClick={handleSubmit}
-          disabled={!title.trim() || !sqlFragment.trim() || submitting}
-          style={{ padding: "8px 16px", cursor: title.trim() && sqlFragment.trim() && !submitting ? "pointer" : "default" }}
-        >
-          {submitting ? "Saving..." : submitLabel}
-        </button>
-        <button onClick={onCancel} style={{ padding: "8px 16px", cursor: "pointer" }}>
-          Cancel
-        </button>
-      </div>
-    </div>
+    <Card className="mb-6">
+      <CardContent className="pt-6 space-y-4">
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Title</label>
+          <Input value={title} onChange={(e) => setTitle(e.target.value)} />
+        </div>
+        <div className="space-y-2">
+          <label className="text-sm font-medium">SQL Fragment</label>
+          <Textarea
+            value={sqlFragment}
+            onChange={(e) => setSqlFragment(e.target.value)}
+            rows={4}
+            className="font-mono"
+          />
+        </div>
+        <div className="space-y-2">
+          <label className="text-sm font-medium">Description</label>
+          <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} />
+        </div>
+        <div className="flex gap-2">
+          <Button onClick={handleSubmit} disabled={!title.trim() || !sqlFragment.trim() || submitting}>
+            {submitting ? "Saving..." : submitLabel}
+          </Button>
+          <Button variant="outline" onClick={onCancel}>Cancel</Button>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -177,44 +167,42 @@ function SnippetCard({
   }
 
   return (
-    <div style={{ marginBottom: 16, padding: 16, border: "1px solid #e0e0e0", borderRadius: 8 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-        <h3 style={{ margin: 0 }}>{snippet.title}</h3>
-        <div style={{ display: "flex", gap: 8 }}>
-          <button onClick={onEdit} style={{ padding: "4px 12px", cursor: "pointer" }}>Edit</button>
-          <button
-            onClick={async () => {
-              await deleteSnippetFn({ data: { id: snippet.id } });
-              onDeleted();
-            }}
-            style={{ padding: "4px 12px", cursor: "pointer", color: "#c00" }}
-          >
-            Delete
-          </button>
+    <Card>
+      <CardContent className="pt-6">
+        <div className="flex justify-between items-start mb-2">
+          <h3 className="text-lg font-semibold">{snippet.title}</h3>
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={onEdit}>Edit</Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={async () => {
+                await deleteSnippetFn({ data: { id: snippet.id } });
+                onDeleted();
+              }}
+            >
+              Delete
+            </Button>
+          </div>
         </div>
-      </div>
-      {snippet.description && (
-        <p style={{ color: "#444", margin: "8px 0" }}>{snippet.description}</p>
-      )}
-      <div style={{ position: "relative" }}>
-        <button
-          onClick={handleCopy}
-          style={{
-            position: "absolute",
-            top: 8,
-            right: 8,
-            padding: "4px 12px",
-            cursor: "pointer",
-            zIndex: 1,
-          }}
-        >
-          {copied ? "Copied!" : "Copy"}
-        </button>
-        <div
-          dangerouslySetInnerHTML={{ __html: highlightedHtml }}
-          style={{ borderRadius: 8, overflow: "auto", fontSize: 14 }}
-        />
-      </div>
-    </div>
+        {snippet.description && (
+          <p className="text-sm text-muted-foreground mb-3">{snippet.description}</p>
+        )}
+        <div className="relative">
+          <Button
+            variant="secondary"
+            size="sm"
+            className="absolute top-2 right-2 z-10"
+            onClick={handleCopy}
+          >
+            {copied ? "Copied!" : "Copy"}
+          </Button>
+          <div
+            dangerouslySetInnerHTML={{ __html: highlightedHtml }}
+            className="rounded-lg overflow-auto text-sm"
+          />
+        </div>
+      </CardContent>
+    </Card>
   );
 }
