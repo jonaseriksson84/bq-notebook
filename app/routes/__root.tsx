@@ -5,6 +5,7 @@ import {
   createRootRoute,
 } from "@tanstack/react-router";
 import appCss from "../styles.css?url";
+import { ThemeProvider, ThemeToggle } from "../components/ThemeToggle";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -14,7 +15,13 @@ export const Route = createRootRoute({
       { title: "BQ Notebook" },
     ],
     links: [{ rel: "stylesheet", href: appCss }],
+    scripts: [
+      {
+        children: `(function(){try{var t=localStorage.getItem("theme");if(t==="dark"||(!t&&window.matchMedia("(prefers-color-scheme:dark)").matches)){document.documentElement.classList.add("dark")}}catch(e){}})()`,
+      },
+    ],
   }),
+  component: RootComponent,
   shellComponent: RootDocument,
 });
 
@@ -29,5 +36,14 @@ function RootDocument({ children }: { children: React.ReactNode }) {
         <Scripts />
       </body>
     </html>
+  );
+}
+
+function RootComponent() {
+  return (
+    <ThemeProvider>
+      <ThemeToggle />
+      <Outlet />
+    </ThemeProvider>
   );
 }
