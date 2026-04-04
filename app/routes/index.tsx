@@ -45,12 +45,15 @@ function Home() {
     <div style={{ maxWidth: 800, margin: "0 auto", padding: 20 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <h1>BQ Notebook</h1>
-        <button
-          onClick={() => setShowCreate(!showCreate)}
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <a href="/snippets" style={{ padding: "8px 16px", textDecoration: "none" }}>Snippets</a>
+          <button
+            onClick={() => setShowCreate(!showCreate)}
           style={{ padding: "8px 24px", cursor: "pointer" }}
         >
-          {showCreate ? "Cancel" : "New Query"}
-        </button>
+            {showCreate ? "Cancel" : "New Query"}
+          </button>
+        </div>
       </div>
 
       {showCreate && (
