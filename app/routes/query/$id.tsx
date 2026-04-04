@@ -9,6 +9,8 @@ import {
   createTagFn,
 } from "../../server/tags";
 import { getTablesForQueryFn } from "../../server/tables";
+import { listNotesForQueryFn, appendNoteFn, deleteNoteFn } from "../../server/notes";
+import type { Note } from "../../db/notes";
 import type { TableRecord } from "../../db/tables";
 import { QueryForm } from "../../components/QueryForm";
 import { useState } from "react";
@@ -18,19 +20,20 @@ import { extractPlaceholders, fillTemplate } from "../../db/templateEngine";
 export const Route = createFileRoute("/query/$id")({
   loader: async ({ params }) => {
     const query = await getQueryFn({ data: { id: Number(params.id) } });
-    const [highlightedSql, queryTags, allTags, queryTables] = await Promise.all([
+    const [highlightedSql, queryTags, allTags, queryTables, notes] = await Promise.all([
       highlightSqlFn({ data: { code: query.sql } }),
       getTagsForQueryFn({ data: { queryId: query.id } }),
       listTagsFn(),
       getTablesForQueryFn({ data: { queryId: query.id } }),
+      listNotesForQueryFn({ data: { queryId: query.id } }),
     ]);
-    return { query, highlightedSql, queryTags, allTags, queryTables };
+    return { query, highlightedSql, queryTags, allTags, queryTables, notes };
   },
   component: QueryDetailPage,
 });
 
 function QueryDetailPage() {
-  const { query, highlightedSql, queryTags, allTags, queryTables } = Route.useLoaderData();
+  const { query, highlightedSql, queryTags, allTags, queryTables, notes } = Route.useLoaderData();
   const router = useRouter();
   const [editing, setEditing] = useState(false);
 
@@ -79,6 +82,8 @@ function QueryDetailPage() {
       <SqlBlock sql={query.sql} highlightedHtml={highlightedSql} />
 
       <TemplateFillSection sql={query.sql} />
+
+      <NotesPanel queryId={query.id} notes={notes} onChanged={() => router.invalidate()} />
 
       <div style={{ marginTop: 24 }}>
         {editing ? (
@@ -249,6 +254,93 @@ function SqlBlock({
         dangerouslySetInnerHTML={{ __html: highlightedHtml }}
         style={{ borderRadius: 8, overflow: "auto", fontSize: 14 }}
       />
+    </div>
+  );
+}
+
+function NotesPanel({
+  queryId,
+  notes,
+  onChanged,
+}: {
+  queryId: number;
+  notes: Note[];
+  onChanged: () => void;
+}) {
+  const [body, setBody] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleAppend = async () => {
+    if (!body.trim() || submitting) return;
+    setSubmitting(true);
+    await appendNoteFn({ data: { queryId, body: body.trim() } });
+    setBody("");
+    setSubmitting(false);
+    onChanged();
+  };
+
+  return (
+    <div style={{ marginTop: 24 }}>
+      <h3>Notes</h3>
+      {notes.length === 0 && (
+        <p style={{ color: "#888", fontStyle: "italic" }}>No notes yet.</p>
+      )}
+      {notes.map((note) => (
+        <div
+          key={note.id}
+          style={{
+            padding: "8px 12px",
+            marginBottom: 8,
+            background: "#fefce8",
+            border: "1px solid #fde68a",
+            borderRadius: 6,
+            fontSize: 14,
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+            <span style={{ whiteSpace: "pre-wrap", flex: 1 }}>{note.body}</span>
+            <button
+              onClick={async () => {
+                await deleteNoteFn({ data: { id: note.id } });
+                onChanged();
+              }}
+              style={{
+                border: "none",
+                background: "none",
+                cursor: "pointer",
+                color: "#999",
+                fontSize: 16,
+                padding: "0 4px",
+                marginLeft: 8,
+                flexShrink: 0,
+              }}
+            >
+              x
+            </button>
+          </div>
+          <div style={{ color: "#888", fontSize: 12, marginTop: 4 }}>{note.created_at}</div>
+        </div>
+      ))}
+      <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+        <textarea
+          value={body}
+          onChange={(e) => setBody(e.target.value)}
+          placeholder="Add a note..."
+          rows={2}
+          style={{ flex: 1, padding: 8, border: "1px solid #ccc", borderRadius: 4, resize: "vertical" }}
+        />
+        <button
+          onClick={handleAppend}
+          disabled={!body.trim() || submitting}
+          style={{
+            padding: "8px 16px",
+            cursor: body.trim() && !submitting ? "pointer" : "default",
+            alignSelf: "flex-end",
+          }}
+        >
+          {submitting ? "Adding..." : "Add Note"}
+        </button>
+      </div>
     </div>
   );
 }
