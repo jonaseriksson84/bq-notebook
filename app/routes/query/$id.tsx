@@ -217,7 +217,7 @@ function SqlBlock({ sql, highlightedHtml }: { sql: string; highlightedHtml: stri
       </Button>
       <div
         dangerouslySetInnerHTML={{ __html: highlightedHtml }}
-        className="rounded-lg overflow-auto text-sm"
+        className="p-4 rounded-lg overflow-auto text-sm bg-[#1e1e2e]"
       />
     </div>
   );
