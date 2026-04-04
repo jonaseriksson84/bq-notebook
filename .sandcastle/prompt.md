@@ -35,7 +35,8 @@ Pick the highest-priority open issue that is not blocked by another open issue.
    - List key decisions made
    - List files changed
    - Note any blockers for the next iteration
-6. **Close** — close the issue with `gh issue close <number> --comment "..."` explaining what was done.
+6. **Push** — push the commit directly to main: `git push origin HEAD:main`.
+7. **Close** — close the issue with `gh issue close <number> --comment "..."` explaining what was done.
 
 ## Rules
 
