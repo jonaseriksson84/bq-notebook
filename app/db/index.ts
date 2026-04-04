@@ -82,6 +82,12 @@ export function initSchema(db: Database.Database): void {
       content_rowid='id'
     );
 
+    -- Indexes for common queries
+    CREATE INDEX IF NOT EXISTS idx_queries_status ON queries(status);
+    CREATE INDEX IF NOT EXISTS idx_query_tags_tag_id ON query_tags(tag_id);
+    CREATE INDEX IF NOT EXISTS idx_query_tables_table_id ON query_tables(table_id);
+    CREATE INDEX IF NOT EXISTS idx_notes_query_id ON notes(query_id);
+
     -- Triggers to keep FTS5 in sync
     CREATE TRIGGER IF NOT EXISTS queries_ai AFTER INSERT ON queries BEGIN
       INSERT INTO queries_fts(rowid, title, description, sql)
