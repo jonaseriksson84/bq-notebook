@@ -93,6 +93,7 @@ function Home() {
         <div className="flex gap-2">
           {tags.length > 0 && (
             <select
+              aria-label="Filter by tag"
               value={selectedTagId ?? ""}
               onChange={(e) => {
                 const val = e.target.value ? Number(e.target.value) : undefined;
@@ -107,6 +108,7 @@ function Home() {
             </select>
           )}
           <select
+            aria-label="Filter by status"
             value={selectedStatus ?? ""}
             onChange={(e) => {
               const val = (e.target.value || undefined) as QueryStatus | undefined;
@@ -121,6 +123,7 @@ function Home() {
           </select>
           {tables.length > 0 && (
             <select
+              aria-label="Filter by table"
               value={selectedTableId ?? ""}
               onChange={(e) => {
                 const val = e.target.value ? Number(e.target.value) : undefined;
