@@ -3,7 +3,7 @@ import { useState } from "react";
 import { createQueryFn, searchQueriesFn } from "../server/queries";
 import { listTagsFn } from "../server/tags";
 import { QueryForm } from "../components/QueryForm";
-import type { Query } from "../db/queries";
+import type { Query, QueryStatus } from "../db/queries";
 import type { Tag } from "../db/tags";
 
 export const Route = createFileRoute("/")({
@@ -22,14 +22,16 @@ function Home() {
   const navigate = useNavigate();
   const [keyword, setKeyword] = useState("");
   const [selectedTagId, setSelectedTagId] = useState<number | undefined>();
+  const [selectedStatus, setSelectedStatus] = useState<QueryStatus | undefined>();
   const [results, setResults] = useState<Query[]>(initialQueries);
   const [showCreate, setShowCreate] = useState(false);
 
-  const handleSearch = async (kw: string, tagId?: number) => {
+  const handleSearch = async (kw: string, tagId?: number, status?: QueryStatus) => {
     setKeyword(kw);
     setSelectedTagId(tagId);
+    setSelectedStatus(status);
     const found = await searchQueriesFn({
-      data: { keyword: kw, tagId },
+      data: { keyword: kw, tagId, status },
     });
     setResults(found);
   };
@@ -64,7 +66,7 @@ function Home() {
           type="text"
           placeholder="Search queries..."
           value={keyword}
-          onChange={(e) => handleSearch(e.target.value, selectedTagId)}
+          onChange={(e) => handleSearch(e.target.value, selectedTagId, selectedStatus)}
           style={{
             flex: 1,
             padding: 12,
@@ -79,7 +81,7 @@ function Home() {
             value={selectedTagId ?? ""}
             onChange={(e) => {
               const val = e.target.value ? Number(e.target.value) : undefined;
-              handleSearch(keyword, val);
+              handleSearch(keyword, val, selectedStatus);
             }}
             style={{ padding: 8, borderRadius: 8, border: "1px solid #ccc" }}
           >
@@ -91,11 +93,24 @@ function Home() {
             ))}
           </select>
         )}
+        <select
+          value={selectedStatus ?? ""}
+          onChange={(e) => {
+            const val = (e.target.value || undefined) as QueryStatus | undefined;
+            handleSearch(keyword, selectedTagId, val);
+          }}
+          style={{ padding: 8, borderRadius: 8, border: "1px solid #ccc" }}
+        >
+          <option value="">All statuses</option>
+          <option value="draft">draft</option>
+          <option value="working">working</option>
+          <option value="deprecated">deprecated</option>
+        </select>
       </div>
 
       {results.length === 0 ? (
         <p style={{ color: "#888", textAlign: "center", padding: 40 }}>
-          {keyword || selectedTagId !== undefined
+          {keyword || selectedTagId !== undefined || selectedStatus !== undefined
             ? "No queries found."
             : "No queries yet. Create your first query!"}
         </p>
@@ -107,12 +122,16 @@ function Home() {
               style={{
                 padding: 12,
                 borderBottom: "1px solid #eee",
+                opacity: q.status === "deprecated" ? 0.5 : 1,
               }}
             >
               <Link
                 to="/query/$id"
                 params={{ id: String(q.id) }}
-                style={{ textDecoration: "none", color: "inherit" }}
+                style={{
+                  textDecoration: q.status === "deprecated" ? "line-through" : "none",
+                  color: "inherit",
+                }}
               >
                 <div style={{ fontWeight: "bold", marginBottom: 4 }}>{q.title}</div>
                 <div style={{ fontSize: 13, color: "#666" }}>

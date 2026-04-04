@@ -48,9 +48,27 @@ export function updateQuery(
   return result;
 }
 
+export type QueryStatus = "draft" | "working" | "deprecated";
+
+export function updateQueryStatus(
+  id: number,
+  status: QueryStatus,
+  db: Database.Database = getDb()
+): Query {
+  const stmt = db.prepare(
+    `UPDATE queries SET status = ?, updated_at = datetime('now') WHERE id = ? RETURNING *`
+  );
+  const result = stmt.get(status, id) as Query | undefined;
+  if (!result) {
+    throw new Error(`Query ${id} not found`);
+  }
+  return result;
+}
+
 export interface SearchFilters {
   keyword?: string;
   tagId?: number;
+  status?: QueryStatus;
 }
 
 export function searchQueries(
@@ -58,7 +76,7 @@ export function searchQueries(
   db: Database.Database = getDb()
 ): Query[] {
   // Support simple string for backward compat
-  const { keyword = "", tagId } =
+  const { keyword = "", tagId, status } =
     typeof filters === "string" ? { keyword: filters } : filters;
 
   const conditions: string[] = [];
@@ -78,6 +96,11 @@ export function searchQueries(
     baseQuery += " JOIN query_tags qt ON q.id = qt.query_id";
     conditions.push("qt.tag_id = ?");
     params.push(tagId);
+  }
+
+  if (status !== undefined) {
+    conditions.push("q.status = ?");
+    params.push(status);
   }
 
   const where = conditions.length > 0 ? " WHERE " + conditions.join(" AND ") : "";
