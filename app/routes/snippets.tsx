@@ -1,6 +1,6 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { listSnippetsFn, createSnippetFn, updateSnippetFn, deleteSnippetFn } from "../server/snippets";
-import { highlightSqlFn } from "../server/highlight";
+import { highlightSqlBatchFn } from "../server/highlight";
 import { useState } from "react";
 import type { Snippet } from "../db/snippets";
 import { Button } from "../components/ui/button";
@@ -11,9 +11,9 @@ import { Card, CardContent } from "../components/ui/card";
 export const Route = createFileRoute("/snippets")({
   loader: async () => {
     const snippets = await listSnippetsFn();
-    const highlighted = await Promise.all(
-      snippets.map((s) => highlightSqlFn({ data: { code: s.sql_fragment } }))
-    );
+    const highlighted = snippets.length > 0
+      ? await highlightSqlBatchFn({ data: { codes: snippets.map((s) => s.sql_fragment) } })
+      : [];
     return { snippets, highlighted };
   },
   component: SnippetsPage,
