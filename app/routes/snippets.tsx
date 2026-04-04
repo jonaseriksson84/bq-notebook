@@ -214,7 +214,7 @@ function SnippetCard({
           </Button>
           <div
             dangerouslySetInnerHTML={{ __html: highlightedHtml }}
-            className="p-4 rounded-lg overflow-auto text-sm bg-[#1e1e2e]"
+            className="p-4 rounded-lg overflow-auto text-sm bg-code-bg"
           />
         </div>
       </CardContent>
