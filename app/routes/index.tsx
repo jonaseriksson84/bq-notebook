@@ -69,8 +69,13 @@ function Home() {
             <QueryForm
               submitLabel="Save Query"
               onSubmit={async (values) => {
-                const query = await createQueryFn({ data: values });
-                navigate({ to: "/query/$id", params: { id: String(query.id) } });
+                try {
+                  const query = await createQueryFn({ data: values });
+                  navigate({ to: "/query/$id", params: { id: String(query.id) } });
+                } catch (err) {
+                  console.error(err);
+                  alert("Failed to save query. Please try again.");
+                }
               }}
             />
           </CardContent>
