@@ -302,6 +302,9 @@ function TemplateFillSection({ sql }: { sql: string }) {
     <Card className="mt-6">
       <CardContent className="pt-6">
         <h3 className="text-lg font-semibold mb-4">Template Parameters</h3>
+        <p className="text-xs text-muted-foreground mb-3">
+          Values are injected directly into SQL. Do not use untrusted input.
+        </p>
         <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 items-center mb-4">
           {placeholders.map((name) => (
             <label key={name} className="contents">
