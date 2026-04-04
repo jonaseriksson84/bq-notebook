@@ -3,6 +3,7 @@ import { openDb } from "./index";
 import { createQuery, getQueryById, updateQuery, updateQueryStatus, searchQueries } from "./queries";
 import type { QueryStatus } from "./queries";
 import { createTag, attachTag } from "./tags";
+import { getTablesForQuery } from "./tables";
 import { unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -344,5 +345,63 @@ describe("search queries", () => {
 
     const results = searchQueries("", db);
     expect(results).toHaveLength(2);
+  });
+
+  it("filters by tableId", () => {
+    ({ db, path: dbPath } = createTestDb());
+
+    const q1 = createQuery({ title: "Q1", sql: "SELECT * FROM ds1.table_a" }, db);
+    const q2 = createQuery({ title: "Q2", sql: "SELECT * FROM ds2.table_b" }, db);
+
+    const tables1 = getTablesForQuery(q1.id, db);
+    const tables2 = getTablesForQuery(q2.id, db);
+
+    const results = searchQueries({ tableId: tables1[0].id }, db);
+    expect(results).toHaveLength(1);
+    expect(results[0].title).toBe("Q1");
+  });
+});
+
+describe("table extraction integration", () => {
+  let db: Database.Database;
+  let dbPath: string;
+
+  afterEach(() => {
+    if (db) cleanup(db, dbPath);
+  });
+
+  it("extracts tables on create", () => {
+    ({ db, path: dbPath } = createTestDb());
+
+    const q = createQuery(
+      { title: "test", sql: "SELECT * FROM analytics.events JOIN billing.invoices ON 1=1" },
+      db
+    );
+    const tables = getTablesForQuery(q.id, db);
+    expect(tables).toHaveLength(2);
+    expect(tables).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ dataset: "analytics", table_name: "events" }),
+        expect.objectContaining({ dataset: "billing", table_name: "invoices" }),
+      ])
+    );
+  });
+
+  it("re-extracts tables on update", () => {
+    ({ db, path: dbPath } = createTestDb());
+
+    const q = createQuery(
+      { title: "test", sql: "SELECT * FROM ds1.old_table" },
+      db
+    );
+    expect(getTablesForQuery(q.id, db)).toHaveLength(1);
+
+    updateQuery(
+      { id: q.id, title: "test", sql: "SELECT * FROM ds2.new_table JOIN ds3.another ON 1=1" },
+      db
+    );
+    const tables = getTablesForQuery(q.id, db);
+    expect(tables).toHaveLength(2);
+    expect(tables.find((t) => t.table_name === "old_table")).toBeUndefined();
   });
 });
