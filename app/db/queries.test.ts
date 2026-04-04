@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import { openDb } from "./index";
-import { createQuery, getQueryById, updateQuery, searchQueries } from "./queries";
+import { createQuery, getQueryById, updateQuery, updateQueryStatus, searchQueries } from "./queries";
+import type { QueryStatus } from "./queries";
 import { createTag, attachTag } from "./tags";
 import { unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -140,6 +141,59 @@ describe("queries CRUD", () => {
   });
 });
 
+describe("updateQueryStatus", () => {
+  let db: Database.Database;
+  let dbPath: string;
+
+  afterEach(() => {
+    if (db) cleanup(db, dbPath);
+  });
+
+  it("changes status from draft to working", () => {
+    ({ db, path: dbPath } = createTestDb());
+
+    const q = createQuery({ title: "Q", sql: "SELECT 1" }, db);
+    expect(q.status).toBe("draft");
+
+    const updated = updateQueryStatus(q.id, "working", db);
+    expect(updated.status).toBe("working");
+  });
+
+  it("changes status to deprecated", () => {
+    ({ db, path: dbPath } = createTestDb());
+
+    const q = createQuery({ title: "Q", sql: "SELECT 1" }, db);
+    const updated = updateQueryStatus(q.id, "deprecated", db);
+    expect(updated.status).toBe("deprecated");
+  });
+
+  it("allows free transitions between any statuses", () => {
+    ({ db, path: dbPath } = createTestDb());
+
+    const q = createQuery({ title: "Q", sql: "SELECT 1" }, db);
+    updateQueryStatus(q.id, "working", db);
+    updateQueryStatus(q.id, "deprecated", db);
+    const final = updateQueryStatus(q.id, "draft", db);
+    expect(final.status).toBe("draft");
+  });
+
+  it("refreshes updated_at on status change", () => {
+    ({ db, path: dbPath } = createTestDb());
+
+    const q = createQuery({ title: "Q", sql: "SELECT 1" }, db);
+    db.prepare("UPDATE queries SET updated_at = '2020-01-01 00:00:00' WHERE id = ?").run(q.id);
+
+    const updated = updateQueryStatus(q.id, "working", db);
+    expect(updated.updated_at).not.toBe("2020-01-01 00:00:00");
+  });
+
+  it("throws when updating status of non-existent query", () => {
+    ({ db, path: dbPath } = createTestDb());
+
+    expect(() => updateQueryStatus(999, "working", db)).toThrow("Query 999 not found");
+  });
+});
+
 describe("search queries", () => {
   let db: Database.Database;
   let dbPath: string;
@@ -234,5 +288,61 @@ describe("search queries", () => {
     const results = searchQueries({ keyword: "revenue", tagId: tag.id }, db);
     expect(results).toHaveLength(1);
     expect(results[0].title).toBe("Revenue tagged");
+  });
+
+  it("filters by status", () => {
+    ({ db, path: dbPath } = createTestDb());
+
+    const q1 = createQuery({ title: "Draft query", sql: "SELECT 1" }, db);
+    const q2 = createQuery({ title: "Working query", sql: "SELECT 2" }, db);
+    updateQueryStatus(q2.id, "working", db);
+
+    const drafts = searchQueries({ status: "draft" }, db);
+    expect(drafts).toHaveLength(1);
+    expect(drafts[0].title).toBe("Draft query");
+
+    const working = searchQueries({ status: "working" }, db);
+    expect(working).toHaveLength(1);
+    expect(working[0].title).toBe("Working query");
+  });
+
+  it("combines keyword and status filter", () => {
+    ({ db, path: dbPath } = createTestDb());
+
+    const q1 = createQuery({ title: "Revenue draft", sql: "SELECT 1" }, db);
+    const q2 = createQuery({ title: "Revenue working", sql: "SELECT 2" }, db);
+    updateQueryStatus(q2.id, "working", db);
+
+    const results = searchQueries({ keyword: "revenue", status: "working" }, db);
+    expect(results).toHaveLength(1);
+    expect(results[0].title).toBe("Revenue working");
+  });
+
+  it("combines all filters: keyword, tag, and status", () => {
+    ({ db, path: dbPath } = createTestDb());
+
+    const q1 = createQuery({ title: "Revenue tagged working", sql: "SELECT 1" }, db);
+    const q2 = createQuery({ title: "Revenue tagged draft", sql: "SELECT 2" }, db);
+    const q3 = createQuery({ title: "Revenue untagged working", sql: "SELECT 3" }, db);
+    updateQueryStatus(q1.id, "working", db);
+    updateQueryStatus(q3.id, "working", db);
+    const tag = createTag("finance", db);
+    attachTag(q1.id, tag.id, db);
+    attachTag(q2.id, tag.id, db);
+
+    const results = searchQueries({ keyword: "revenue", tagId: tag.id, status: "working" }, db);
+    expect(results).toHaveLength(1);
+    expect(results[0].title).toBe("Revenue tagged working");
+  });
+
+  it("returns deprecated queries in unfiltered results", () => {
+    ({ db, path: dbPath } = createTestDb());
+
+    const q1 = createQuery({ title: "Active", sql: "SELECT 1" }, db);
+    const q2 = createQuery({ title: "Old", sql: "SELECT 2" }, db);
+    updateQueryStatus(q2.id, "deprecated", db);
+
+    const results = searchQueries("", db);
+    expect(results).toHaveLength(2);
   });
 });

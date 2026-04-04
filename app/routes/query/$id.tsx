@@ -1,5 +1,5 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { getQueryFn, updateQueryFn } from "../../server/queries";
+import { getQueryFn, updateQueryFn, updateQueryStatusFn } from "../../server/queries";
 import { highlightSqlFn } from "../../server/highlight";
 import {
   listTagsFn,
@@ -36,8 +36,22 @@ function QueryDetailPage() {
         &larr; Back to search
       </a>
       <h1>{query.title}</h1>
-      <div style={{ display: "flex", gap: 8, marginBottom: 16, color: "#666" }}>
-        <span>Status: {query.status}</span>
+      <div style={{ display: "flex", gap: 8, marginBottom: 16, color: "#666", alignItems: "center" }}>
+        <span>Status:</span>
+        <select
+          value={query.status}
+          onChange={async (e) => {
+            await updateQueryStatusFn({
+              data: { id: query.id, status: e.target.value as "draft" | "working" | "deprecated" },
+            });
+            router.invalidate();
+          }}
+          style={{ padding: 4, borderRadius: 4, border: "1px solid #ccc" }}
+        >
+          <option value="draft">draft</option>
+          <option value="working">working</option>
+          <option value="deprecated">deprecated</option>
+        </select>
         <span>&middot;</span>
         <span>Created: {query.created_at}</span>
         <span>&middot;</span>

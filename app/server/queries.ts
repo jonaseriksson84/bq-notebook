@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createQuery, getQueryById, updateQuery, searchQueries } from "../db/queries";
+import { createQuery, getQueryById, updateQuery, updateQueryStatus, searchQueries } from "../db/queries";
+import type { QueryStatus } from "../db/queries";
 
 export const createQueryFn = createServerFn({ method: "POST" })
   .inputValidator(
@@ -27,8 +28,16 @@ export const getQueryFn = createServerFn({ method: "GET" })
     return query;
   });
 
-export const searchQueriesFn = createServerFn({ method: "GET" })
-  .inputValidator((input: { keyword: string; tagId?: number }) => input)
+export const updateQueryStatusFn = createServerFn({ method: "POST" })
+  .inputValidator(
+    (input: { id: number; status: QueryStatus }) => input
+  )
   .handler(async ({ data }) => {
-    return searchQueries({ keyword: data.keyword, tagId: data.tagId });
+    return updateQueryStatus(data.id, data.status);
+  });
+
+export const searchQueriesFn = createServerFn({ method: "GET" })
+  .inputValidator((input: { keyword: string; tagId?: number; status?: QueryStatus }) => input)
+  .handler(async ({ data }) => {
+    return searchQueries({ keyword: data.keyword, tagId: data.tagId, status: data.status });
   });
