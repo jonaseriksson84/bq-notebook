@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, useRef, useCallback } from "react";
 import { createQueryFn, searchQueriesFn } from "../server/queries";
 import { listTagsFn } from "../server/tags";
 import { listAllTablesFn } from "../server/tables";
@@ -34,16 +34,24 @@ function Home() {
   const [selectedTableId, setSelectedTableId] = useState<number | undefined>();
   const [results, setResults] = useState<Query[]>(initialQueries);
   const [showCreate, setShowCreate] = useState(false);
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  const handleSearch = async (kw: string, tagId?: number, status?: QueryStatus, tableId?: number) => {
-    setKeyword(kw);
-    setSelectedTagId(tagId);
-    setSelectedStatus(status);
-    setSelectedTableId(tableId);
+  const executeSearch = useCallback(async (kw: string, tagId?: number, status?: QueryStatus, tableId?: number) => {
     const found = await searchQueriesFn({
       data: { keyword: kw, tagId, status, tableId },
     });
     setResults(found);
+  }, []);
+
+  const handleSearch = (kw: string, tagId?: number, status?: QueryStatus, tableId?: number) => {
+    setKeyword(kw);
+    setSelectedTagId(tagId);
+    setSelectedStatus(status);
+    setSelectedTableId(tableId);
+    clearTimeout(searchTimerRef.current);
+    searchTimerRef.current = setTimeout(() => {
+      executeSearch(kw, tagId, status, tableId);
+    }, 250);
   };
 
   return (
